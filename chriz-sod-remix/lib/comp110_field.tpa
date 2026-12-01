@@ -1,8 +1,15 @@
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
 // Own Shar-Teel's field rejoin route, including its join and wait endpoints.
 // Native crypt routes and other dialogue states remain independent.
 DEFINE_ACTION_FUNCTION csr110_sharteel_field_rejoin
-  STR_VAR dialogue_source = ~chriz-sod-remix/dlg/csr110sh.d~
+  STR_VAR dialogue_source = ~~
 BEGIN
+  ACTION_IF ~%dialogue_source%~ STRING_EQUAL ~~ BEGIN
+    OUTER_SPRINT dialogue_source ~%csr_root%/dlg/csr110sh.d~
+  END
   ACTION_IF FILE_EXISTS_IN_GAME ~BDSHARTE.dlg~ BEGIN
     OUTER_SPRINT csr110_field_condition ~Name("sharteel",Myself)
 BeenInParty("sharteel")

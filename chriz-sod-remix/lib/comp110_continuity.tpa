@@ -1,0 +1,86 @@
+// Carried-companion registration, camp travel, and Rasaad rejoin continuity (#110).
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
+
+OUTER_SET csr110_ch13 = 13
+OUTER_SET csr110_shift = 0
+ACTION_IF GAME_IS ~eet~ BEGIN
+  OUTER_SET csr110_shift = 200000
+END
+
+LAF csr_ensure_script STR_VAR script = ~BDBALDUR~ END
+COPY_EXISTING ~BDBALDUR.bcs~ ~override~
+  DECOMPILE_AND_PATCH BEGIN
+    LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR_SOD_MET_~ END
+  END
+BUT_ONLY
+EXTEND_TOP ~BDBALDUR.bcs~ ~%csr_root%/baf/csr110_met.baf~ EVALUATE_BUFFER
+
+LAF csr_ensure_script STR_VAR script = ~BDPARTY~ END
+COPY - ~%csr_root%/baf/csr110_bdparty.baf~ ~.../csr110-read~
+  READ_ASCII 0 csr110_bdparty (BUFFER_LENGTH)
+COPY_EXISTING ~BDPARTY.bcs~ ~override~
+  DECOMPILE_AND_PATCH BEGIN
+    LPF csr_replace_script_blocks INT_VAR in_place = 1
+      STR_VAR
+        pattern = ~Name("dorn",Myself)\|Name("jaheira",Myself)\|Name("khalid",Myself)\|Name("neera",Myself)~
+        pattern2 = ~Switch("bd_npc_camp_chapter"~
+        replacement = EVAL ~%csr110_bdparty%~ END
+  END
+BUT_ONLY
+
+LAF csr_ensure_script STR_VAR script = ~BD1000~ END
+COPY_EXISTING ~BD1000.bcs~ ~override~
+  DECOMPILE_AND_PATCH BEGIN
+    LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR110_C1_~ END
+  END
+BUT_ONLY
+EXTEND_TOP ~BD1000.bcs~ ~%csr_root%/baf/csr110_bd1000.baf~
+
+LAF csr_ensure_script STR_VAR script = ~BD7100~ END
+COPY_EXISTING ~BD7100.bcs~ ~override~
+  DECOMPILE_AND_PATCH BEGIN
+    LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR110_C2_~ END
+  END
+BUT_ONLY
+EXTEND_TOP ~BD7100.bcs~ ~%csr_root%/baf/csr110_bd7100.baf~
+
+ACTION_IF FILE_EXISTS_IN_GAME ~bdrasaad.dlg~ BEGIN
+  LAF csr_ensure_dlg_states INT_VAR count = 104 STR_VAR dialog = ~bdrasaad~ END
+  LAF csr_dlg_state_weight INT_VAR state = 100 STR_VAR dialog = ~bdrasaad~ RET csr110_w100 = clause END
+  LAF csr_dlg_state_weight INT_VAR state = 103 STR_VAR dialog = ~bdrasaad~ RET csr110_w103 = clause END
+  OUTER_SET csr110_r56907 = 56907 + csr110_shift
+  OUTER_SET csr110_r56908 = 56908 + csr110_shift
+  OUTER_SET csr110_r56909 = 56909 + csr110_shift
+  OUTER_SET csr110_r56910 = 56910 + csr110_shift
+  OUTER_SET csr110_r60548 = 60548 + csr110_shift
+  <<<<<<<< .../csr110-rasaad.d
+  REPLACE ~bdrasaad~
+  IF %csr110_w100% ~!HappinessLT(Myself,-290)
+  Global("bd_joined","locals",0)
+  OR(2)
+    !NumTimesTalkedTo(0)
+    Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+  ~ THEN BEGIN 100
+    SAY #%csr110_r56907%
+    IF ~~ THEN REPLY #%csr110_r56908% GOTO 101
+    IF ~~ THEN REPLY #%csr110_r56909% GOTO 101
+    IF ~~ THEN REPLY #%csr110_r56910% GOTO 102
+  END
+
+  IF %csr110_w103% ~HappinessLT(Myself,-290)
+  Global("bd_joined","locals",0)
+  OR(2)
+    !NumTimesTalkedTo(0)
+    Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+  ~ THEN BEGIN 103
+    SAY #%csr110_r60548%
+    IF ~~ THEN EXIT
+  END
+  END
+  >>>>>>>>
+  COMPILE EVALUATE_BUFFER ~.../csr110-rasaad.d~
+END

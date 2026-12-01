@@ -4,9 +4,13 @@
  BASE
 >>>>>>>>
 
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
 // Component 115 writes its owned states in full. Only graph addresses and
 // the mod's own appended state identities are read from the installed resources.
-INCLUDE ~chriz-sod-remix/lib/overwrite_2da.tpa~
+INCLUDE ~%csr_root%/lib/overwrite_2da.tpa~
 
 DEFINE_ACTION_FUNCTION csr115_tail
   INT_VAR count = 0 text = 0
@@ -34,7 +38,7 @@ BEGIN
 END
 
 DEFINE_ACTION_FUNCTION csr115_dialog_apply BEGIN
-  LOAD_TRA ~chriz-sod-remix/languages/english/csr115.tra~
+  LOAD_TRA ~%csr_root%/languages/english/csr115.tra~
   OUTER_SET csr115_ch11 = 7
   ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr115_ch11 = 11 END
   OUTER_SET csr115_have_party_link = 0
@@ -398,6 +402,10 @@ DEFINE_ACTION_FUNCTION csr115_dialog_apply BEGIN
   OUTER_SET csr115_s70006 = 70006 + csr115_shift
   OUTER_SET csr115_s70439 = 70439 + csr115_shift
   OUTER_SET csr115_s70441 = 70441 + csr115_shift
+  OUTER_SET csr115_s68385 = 68385 + csr115_shift
+  OUTER_SET csr115_s68386 = 68386 + csr115_shift
+  OUTER_SET csr115_s68387 = 68387 + csr115_shift
+  OUTER_SET csr115_s68388 = 68388 + csr115_shift
   OUTER_SET csr115_s70442 = 70442 + csr115_shift
   ACTION_IF NOT csr115_have_quest OR csr115_party_count < csr115_kh_257 + 1 BEGIN
   LAF csr_dlg_state_weight INT_VAR state = %csr115_kh_177% STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET csr115_weight_csr115_party_fallback_0 = clause END
@@ -430,7 +438,7 @@ DEFINE_ACTION_FUNCTION csr115_dialog_apply BEGIN
   LAF csr_dlg_state_weight INT_VAR state = %csr115_kh_255% STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET csr115_weight_csr115_party_fallback_27 = clause END
   LAF csr_dlg_state_weight INT_VAR state = %csr115_kh_256% STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET csr115_weight_csr115_party_fallback_28 = clause END
   LAF csr_dlg_state_weight INT_VAR state = %csr115_kh_257% STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET csr115_weight_csr115_party_fallback_29 = clause END
-    COMPILE EVALUATE_BUFFER ~chriz-sod-remix/dlg/csr115-party-fallback.d~
+    COMPILE EVALUATE_BUFFER ~%csr_root%/dlg/csr115-party-fallback.d~
   END
   LAF csr115_tail INT_VAR count = 16 text = RESOLVE_STR_REF(@0) STR_VAR dialog = EVAL ~bdbfort~ RET base END
   OUTER_SET csr115_bdbfort_13 = base + 0
@@ -452,14 +460,19 @@ DEFINE_ACTION_FUNCTION csr115_dialog_apply BEGIN
   LAF csr115_tail INT_VAR count = 2 text = RESOLVE_STR_REF(@40) STR_VAR dialog = EVAL ~bdkhalid~ RET base END
   OUTER_SET csr115_bdkhalid_126 = base + 0
   OUTER_SET csr115_bdkhalid_127 = base + 1
-  LAF csr115_tail INT_VAR count = 3 text = RESOLVE_STR_REF(@42) STR_VAR dialog = EVAL ~bdjaheir~ RET base END
+  LAF csr115_tail INT_VAR count = 6 text = RESOLVE_STR_REF(@42) STR_VAR dialog = EVAL ~bdjaheir~ RET base END
   OUTER_SET csr115_bdjaheir_104 = base + 0
   OUTER_SET csr115_bdjaheir_105 = base + 1
   OUTER_SET csr115_bdjaheir_106 = base + 2
-  LAF csr115_tail INT_VAR count = 3 text = RESOLVE_STR_REF(@4) STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET base END
+  OUTER_SET csr115_bdjaheir_107 = base + 3
+  OUTER_SET csr115_bdjaheir_108 = base + 4
+  OUTER_SET csr115_bdjaheir_109 = base + 5
+  LAF csr115_tail INT_VAR count = 5 text = RESOLVE_STR_REF(@4) STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET base END
   OUTER_SET csr115_khalij_272 = base + 0
   OUTER_SET csr115_khalij_273 = base + 1
   OUTER_SET csr115_khalij_274 = base + 2
+  OUTER_SET csr115_khalij_275 = base + 3
+  OUTER_SET csr115_khalij_276 = base + 4
   LAF csr_dlg_state_weight INT_VAR state = 31 STR_VAR dialog = EVAL ~bdbarghe~ RET csr115_weight_csr115_0 = clause END
   LAF csr_dlg_state_weight INT_VAR state = 2 STR_VAR dialog = EVAL ~bdbfort~ RET csr115_weight_csr115_1 = clause END
   LAF csr_dlg_state_weight INT_VAR state = 3 STR_VAR dialog = EVAL ~bdbfort~ RET csr115_weight_csr115_2 = clause END
@@ -521,5 +534,11 @@ DEFINE_ACTION_FUNCTION csr115_dialog_apply BEGIN
   LAF csr_dlg_state_weight INT_VAR state = %csr115_khalij_274% STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET csr115_weight_csr115_58 = clause END
   LAF csr_dlg_state_weight INT_VAR state = 0 STR_VAR dialog = EVAL ~csr115ad~ RET csr115_weight_csr115_59 = clause END
   LAF csr_dlg_state_weight INT_VAR state = 1 STR_VAR dialog = EVAL ~csr115ad~ RET csr115_weight_csr115_60 = clause END
-  COMPILE EVALUATE_BUFFER ~chriz-sod-remix/dlg/csr115.d~
+  LAF csr_dlg_state_weight INT_VAR state = 77 STR_VAR dialog = EVAL ~bdjaheir~ RET csr115_weight_bdj77 = clause END
+  LAF csr_dlg_state_weight INT_VAR state = %csr115_bdjaheir_107% STR_VAR dialog = EVAL ~bdjaheir~ RET csr115_weight_bdj107 = clause END
+  LAF csr_dlg_state_weight INT_VAR state = %csr115_bdjaheir_108% STR_VAR dialog = EVAL ~bdjaheir~ RET csr115_weight_bdj108 = clause END
+  LAF csr_dlg_state_weight INT_VAR state = %csr115_bdjaheir_109% STR_VAR dialog = EVAL ~bdjaheir~ RET csr115_weight_bdj109 = clause END
+  LAF csr_dlg_state_weight INT_VAR state = %csr115_khalij_275% STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET csr115_weight_khj275 = clause END
+  LAF csr_dlg_state_weight INT_VAR state = %csr115_khalij_276% STR_VAR dialog = EVAL ~%csr115_kh_j%~ RET csr115_weight_khj276 = clause END
+  COMPILE EVALUATE_BUFFER ~%csr_root%/dlg/csr115.d~
 END

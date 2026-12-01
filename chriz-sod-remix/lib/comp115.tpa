@@ -8,10 +8,14 @@ THEN
 END
 >>>>>>>>
 
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
 // #115 owns its carryover gates, fort staging and command routes.
 // Full blocks are written even when the original blocks have been removed.
-INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
-INCLUDE ~chriz-sod-remix/lib/comp256_world.tpa~
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
+INCLUDE ~%csr_root%/lib/comp256_world.tpa~
 OUTER_SET csr115_ch13 = 9
 OUTER_SET csr115_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr115_ch13 = 13 OUTER_SET csr115_shift = 200000 END
@@ -47,14 +51,14 @@ OUTER_SET csr115_s59474 = 59474 + csr115_shift
 OUTER_SET csr115_s59772 = 59772 + csr115_shift
 OUTER_SET csr115_s66863 = 66863 + csr115_shift
 OUTER_SET csr115_s69603 = 69603 + csr115_shift
-LOAD_TRA ~chriz-sod-remix/languages/english/csr115.tra~
-LOAD_TRA ~chriz-sod-remix/languages/english/csr115fl.tra~
-LOAD_TRA ~chriz-sod-remix/languages/english/csr115script.tra~
+LOAD_TRA ~%csr_root%/languages/english/csr115.tra~
+LOAD_TRA ~%csr_root%/languages/english/csr115fl.tra~
+LOAD_TRA ~%csr_root%/languages/english/csr115script.tra~
 
 DEFINE_PATCH_FUNCTION csr115_write_blocks
   STR_VAR file = ~~ pattern = ~~
 BEGIN
-  INNER_ACTION BEGIN COPY - ~chriz-sod-remix/baf/csr115/%file%.baf~ ~.../csr115-read~ READ_ASCII 0 csr115_blocks (SOURCE_SIZE) END
+  INNER_ACTION BEGIN COPY - ~%csr_root%/baf/csr115/%file%.baf~ ~.../csr115-read~ READ_ASCII 0 csr115_blocks (SOURCE_SIZE) END
   LPF csr_replace_script_blocks INT_VAR in_place = 1
     STR_VAR pattern = EVAL ~%pattern%~ replacement = EVAL ~%csr115_blocks%~ END
 END
@@ -85,7 +89,7 @@ COPY_EXISTING ~bd2100.bcs~ ~override~
   DECOMPILE_AND_PATCH BEGIN
     LPF csr115_write_blocks STR_VAR file = ~route~ pattern = ~SetGlobal("csr_kh_fort"~ END
     LPF csr115_write_blocks STR_VAR file = ~history~ pattern = ~Global("csr_kh_carry","GLOBAL",0)\|Global("csr_jh_carry","GLOBAL",0)~ END
-    INNER_ACTION BEGIN COPY - ~chriz-sod-remix/baf/csr115jn.baf~ ~.../csr115-read~ READ_ASCII 0 csr115_journal (SOURCE_SIZE) END
+    INNER_ACTION BEGIN COPY - ~%csr_root%/baf/csr115jn.baf~ ~.../csr115-read~ READ_ASCII 0 csr115_journal (SOURCE_SIZE) END
     LPF csr_replace_script_blocks INT_VAR in_place = 1 STR_VAR pattern = ~"csr_kh_journal_done"~ replacement = EVAL ~%csr115_journal%~ END
   END
 BUT_ONLY
@@ -103,7 +107,7 @@ COPY_EXISTING ~bd2000.bcs~ ~override~
     LPF csr115_write_blocks STR_VAR file = ~route~ pattern = ~SetGlobal("csr_kh_fort"~ END
     LPF csr115_write_blocks STR_VAR file = ~history~ pattern = ~Global("csr_kh_carry","GLOBAL",0)\|Global("csr_jh_carry","GLOBAL",0)~ END
     PATCH_IF csr115_has256 BEGIN LPM csr256_world_script END
-    INNER_ACTION BEGIN COPY - ~chriz-sod-remix/baf/csr115jn.baf~ ~.../csr115-read~ READ_ASCII 0 csr115_journal (SOURCE_SIZE) END
+    INNER_ACTION BEGIN COPY - ~%csr_root%/baf/csr115jn.baf~ ~.../csr115-read~ READ_ASCII 0 csr115_journal (SOURCE_SIZE) END
     LPF csr_replace_script_blocks INT_VAR in_place = 1 STR_VAR pattern = ~"csr_kh_journal_done"~ replacement = EVAL ~%csr115_journal%~ END
   END
 BUT_ONLY
@@ -146,7 +150,7 @@ BUT_ONLY
 
 // These eight cutscenes and their dispatchers are private, complete resources.
 ACTION_FOR_EACH csr115_suffix IN ~aa~ ~ab~ ~ac~ ~ad~ ~ae~ ~ca~ ~cb~ ~cc~ BEGIN
-  COMPILE EVALUATE_BUFFER ~chriz-sod-remix/baf/csr115/cs115s%csr115_suffix%.baf~
+  COMPILE EVALUATE_BUFFER ~%csr_root%/baf/csr115/cs115s%csr115_suffix%.baf~
   COPY ~.../csr115-dispatch.baf~ ~override/bdc205%csr115_suffix%.bcs~ EVALUATE_BUFFER COMPILE_BAF_TO_BCS
 END
 ACTION_IF FILE_EXISTS_IN_GAME ~BDBFORT.CRE~ BEGIN
@@ -157,5 +161,5 @@ ACTION_IF FILE_EXISTS_IN_GAME ~BDBFORT.CRE~ BEGIN
       SAY NAME1 @11590 SAY NAME2 @11590
   END ELSE BEGIN PRINT ~#115: unreadable soldier donor; the scene actor cannot be copied.~ END
 END ELSE BEGIN PRINT ~#115: soldier donor is absent; the other continuity resources are written.~ END
-INCLUDE ~chriz-sod-remix/lib/csr115_dialog.tpa~
+INCLUDE ~%csr_root%/lib/csr115_dialog.tpa~
 LAF csr115_dialog_apply END

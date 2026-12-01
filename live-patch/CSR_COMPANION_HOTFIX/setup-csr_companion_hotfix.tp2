@@ -1,0 +1,54 @@
+BACKUP ~weidu_external/backup/CSR_COMPANION_HOTFIX~
+AUTHOR ~Chriz (https://github.com/Chrizhermann/chriz-sod-rebalance)~
+VERSION ~v0.6.18~
+
+LANGUAGE ~English~
+         ~english~
+         ~CSR_COMPANION_HOTFIX/languages/english/setup.tra~
+
+BEGIN @100
+DESIGNATED 100
+LABEL ~CSR_COMPANION_HOTFIX_MAIN~
+
+REQUIRE_PREDICATE GAME_IS ~bgee eet~ @101
+
+OUTER_SPRINT csr_root ~CSR_COMPANION_HOTFIX/payload~
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
+
+// #110: companion retention, carried-companion spawn gates, camp travel, and Rasaad continuity
+INCLUDE ~%csr_root%/lib/comp110_aliases.tpa~
+LAF csr110_keep_renamed_companions END
+INCLUDE ~%csr_root%/lib/comp110_field.tpa~
+LAF csr110_sharteel_field_rejoin END
+INCLUDE ~%csr_root%/lib/comp110_sites.tpa~
+INCLUDE ~%csr_root%/lib/comp110_continuity.tpa~
+
+// #115: Khalid & Jaheira Bridgefort/party continuity (only if #115 is present)
+ACTION_IF MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ 115 OR
+          FILE_EXISTS_IN_GAME ~CSR115S.2DA~ BEGIN
+  INCLUDE ~%csr_root%/lib/comp115.tpa~
+END
+
+// #198: Early BG1 recruits, boot/camp dialogue, and carried-only SoD roster (only if #198 is present)
+ACTION_IF MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ 198 OR
+          FILE_EXISTS_IN_GAME ~CSR198SK.DLG~ BEGIN
+  INCLUDE ~%csr_root%/lib/comp198.tpa~
+END
+
+// #210.2: Coast Way camp Rasaad spawn guard without altering worldmap.wmp (only if #210 is present)
+OUTER_SET csr_has_210 = MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ 210
+ACTION_IF NOT csr_has_210 AND FILE_EXISTS_IN_GAME ~bd1000.bcs~ BEGIN
+  COPY_EXISTING - ~bd1000.bcs~ ~override~
+    DECOMPILE_AND_PATCH BEGIN
+      SET csr_has_210 = INDEX_BUFFER (~"CSR_BD7000_GONE"~) >= 0
+    END
+END
+ACTION_IF csr_has_210 BEGIN
+  LAF csr_ensure_script STR_VAR script = ~bd1000~ END
+  COPY_EXISTING ~bd1000.bcs~ ~override~
+    DECOMPILE_AND_PATCH BEGIN
+      LPF csr_replace_script_blocks STR_VAR pattern = ~SetGlobal("bd_rasaad_spawn"\|SetGlobal("CSR_BD7000_GONE"~ END
+    END
+  BUT_ONLY
+  EXTEND_TOP ~bd1000.bcs~ ~%csr_root%/baf/rasaad1k.baf~
+END

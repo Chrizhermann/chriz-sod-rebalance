@@ -1,6 +1,10 @@
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
 // Palace Skie's stock potion tokens become the installed ordinary potions.
 // Own this conversion behavior, without comparing either item's old contents.
-INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
 DEFINE_ACTION_FUNCTION csr197_install_potion_cleanup
   STR_VAR target_script = ~bdskie~
 BEGIN

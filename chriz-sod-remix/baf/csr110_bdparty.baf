@@ -1,0 +1,163 @@
+IF
+  Global("bd_npc_camp","locals",1)
+  !Global("CBM_OldCamp","MYAREA",1)
+  Name("dorn",Myself)
+  Switch("bd_npc_camp_chapter","global")
+  OR(2)
+    !Range("ff_camp",999)
+    !TriggerOverride("ff_camp",IsOverMe("dorn"))
+THEN
+  RESPONSE #0
+    EscapeAreaMove("bd0120",920,1660,NE)
+  RESPONSE #2
+    EscapeAreaMove("bd1000",210,3600,SE)
+  RESPONSE #3
+    EscapeAreaMove("bd7100",600,3615,N)
+  RESPONSE #4
+    EscapeAreaMove("bd3000",1130,1635,SE)
+END
+
+IF
+  GlobalLT("bd_npc_camp","locals",2)
+  Global("bd_joined","locals",0)
+  Name("dorn",Myself)
+  TriggerOverride("ff_camp",IsOverMe("dorn"))
+  Switch("bd_npc_camp_chapter","global")
+THEN
+  RESPONSE #0
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[920.1660])
+  RESPONSE #2
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[210.3600])
+  RESPONSE #3
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[600.3615])
+  RESPONSE #4
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[1130.1635])
+    ChangeAIScript("bdasc3",CLASS)
+END
+
+IF
+  Global("bd_npc_camp","locals",1)
+  !Global("CBM_OldCamp","MYAREA",1)
+  Name("jaheira",Myself)
+  Switch("bd_npc_camp_chapter","global")
+  OR(2)
+    !Range("ff_camp",999)
+    !TriggerOverride("ff_camp",IsOverMe("jaheira"))
+THEN
+  RESPONSE #0
+    EscapeAreaMove("bd0120",935,1720,NE)
+  RESPONSE #2
+    EscapeAreaMove("bd1000",690,3450,S)
+  RESPONSE #3
+    EscapeAreaMove("bd7100",185,3645,S)
+  RESPONSE #4
+    EscapeAreaMove("bd3000",1445,1805,SE)
+END
+
+IF
+  GlobalLT("bd_npc_camp","locals",2)
+  Global("bd_joined","locals",0)
+  Name("jaheira",Myself)
+  TriggerOverride("ff_camp",IsOverMe("jaheira"))
+  Switch("bd_npc_camp_chapter","global")
+THEN
+  RESPONSE #0
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[935.1720])
+  RESPONSE #2
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[690.3450])
+  RESPONSE #3
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[185.3645])
+  RESPONSE #4
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[1445.1805])
+    ChangeAIScript("bdasc3",CLASS)
+END
+
+IF
+  Global("bd_npc_camp","locals",1)
+  !Global("CBM_OldCamp","MYAREA",1)
+  Name("khalid",Myself)
+  Switch("bd_npc_camp_chapter","global")
+  OR(2)
+    !Range("ff_camp",999)
+    !TriggerOverride("ff_camp",IsOverMe("khalid"))
+THEN
+  RESPONSE #0
+    EscapeAreaMove("bd0120",840,1590,NE)
+  RESPONSE #2
+    EscapeAreaMove("bd1000",630,3450,S)
+  RESPONSE #3
+    EscapeAreaMove("bd7100",225,3670,SW)
+  RESPONSE #4
+    EscapeAreaMove("bd3000",1495,1780,S)
+END
+
+IF
+  GlobalLT("bd_npc_camp","locals",2)
+  Global("bd_joined","locals",0)
+  Name("khalid",Myself)
+  TriggerOverride("ff_camp",IsOverMe("khalid"))
+  Switch("bd_npc_camp_chapter","global")
+THEN
+  RESPONSE #0
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[840.1590])
+  RESPONSE #2
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[630.3450])
+  RESPONSE #3
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[225.3670])
+  RESPONSE #4
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[1495.1780])
+    ChangeAIScript("bdasc3",CLASS)
+END
+
+IF
+  Global("bd_npc_camp","locals",1)
+  !Global("CBM_OldCamp","MYAREA",1)
+  Name("neera",Myself)
+  Switch("bd_npc_camp_chapter","global")
+  OR(2)
+    !Range("ff_camp",999)
+    !TriggerOverride("ff_camp",IsOverMe("neera"))
+THEN
+  RESPONSE #0
+    EscapeAreaMove("bd0120",920,1660,NE)
+  RESPONSE #2
+    EscapeAreaMove("bd1000",775,3685,SW)
+  RESPONSE #3
+    EscapeAreaMove("bd7100",350,3735,SW)
+  RESPONSE #4
+    EscapeAreaMove("bd3000",1605,1720,NE)
+END
+
+IF
+  GlobalLT("bd_npc_camp","locals",2)
+  Global("bd_joined","locals",0)
+  Name("neera",Myself)
+  TriggerOverride("ff_camp",IsOverMe("neera"))
+  Switch("bd_npc_camp_chapter","global")
+THEN
+  RESPONSE #0
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[920.1660])
+  RESPONSE #2
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[775.3685])
+  RESPONSE #3
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[350.3735])
+  RESPONSE #4
+    SetGlobal("bd_npc_camp","locals",2)
+    SaveLocation("LOCALS","bd_default_loc",[1605.1720])
+    ChangeAIScript("bdasc3",CLASS)
+END

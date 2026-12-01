@@ -66,8 +66,12 @@ COPY_EXISTING ~bd7100.bcs~ ~override~
   END
 BUT_ONLY
 
-COMPILE ~chriz-sod-remix/dlg/csr198sk.d~
-  USING ~chriz-sod-remix/languages/english/csr198sk.tra~
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
+COMPILE ~%csr_root%/dlg/csr198sk.d~
+  USING ~%csr_root%/languages/english/csr198sk.tra~
 
 <<<<<<<< .../csr198-skie-cameo.baf
 // Existing saves can contain both an imported SKIE and the old council cameo.

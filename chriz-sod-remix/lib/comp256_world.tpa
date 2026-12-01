@@ -1,5 +1,9 @@
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
 // #256 owns the replacement finale, its victory gate and obsolete scenery.
-INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
 OUTER_SPRINT csr256_nl ~%MNL%?%LNL%~
 
 DEFINE_PATCH_MACRO csr256_world_script BEGIN
