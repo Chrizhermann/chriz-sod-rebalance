@@ -13,7 +13,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 MOD_SRC = ROOT / "chriz-sod-remix"
 LIVE_PATCH = ROOT / "live-patch"
-DEFAULT_OUTPUT = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-windows.zip"
+DEFAULT_OUTPUT = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-fix2-windows.zip"
+LEGACY_OUTPUT = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-windows.zip"
 
 PAYLOAD_LIBS = (
     "overwrite.tpa",
@@ -145,9 +146,18 @@ def main() -> int:
     parser.add_argument("--weidu", help="Path to weidu.exe")
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT), help="Output ZIP path")
     args = parser.parse_args()
-    zip_path, sha_path = build_package(Path(args.output), resolve_weidu(args.weidu))
+    output_path = Path(args.output)
+    zip_path, sha_path = build_package(output_path, resolve_weidu(args.weidu))
     print(f"Built {zip_path} ({zip_path.stat().st_size} bytes)")
     print(f"SHA256 {sha_path}: {sha_path.read_text(encoding='ascii').strip()}")
+    if output_path == DEFAULT_OUTPUT:
+        LEGACY_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(zip_path, LEGACY_OUTPUT)
+        legacy_sha = LEGACY_OUTPUT.with_suffix(LEGACY_OUTPUT.suffix + ".sha256")
+        digest = hashlib.sha256(LEGACY_OUTPUT.read_bytes()).hexdigest()
+        legacy_sha.write_text(f"{digest} *{LEGACY_OUTPUT.name}\n", encoding="ascii")
+        print(f"Built {legacy_sha.with_suffix('')} ({LEGACY_OUTPUT.stat().st_size} bytes)")
+        print(f"SHA256 {legacy_sha}: {legacy_sha.read_text(encoding='ascii').strip()}")
     return 0
 
 

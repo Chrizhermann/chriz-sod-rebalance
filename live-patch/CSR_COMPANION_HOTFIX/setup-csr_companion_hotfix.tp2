@@ -1,6 +1,6 @@
 BACKUP ~weidu_external/backup/CSR_COMPANION_HOTFIX~
 AUTHOR ~Chriz (https://github.com/Chrizhermann/chriz-sod-rebalance)~
-VERSION ~v0.6.18~
+VERSION ~v0.6.18-fix2~
 
 LANGUAGE ~English~
          ~english~
@@ -25,7 +25,8 @@ INCLUDE ~%csr_root%/lib/comp110_continuity.tpa~
 
 // #115: Khalid & Jaheira Bridgefort/party continuity (only if #115 is present)
 ACTION_IF MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ 115 OR
-          FILE_EXISTS_IN_GAME ~CSR115S.2DA~ BEGIN
+          FILE_EXISTS_IN_GAME ~CS115SAA.BCS~ OR
+          FILE_EXISTS_IN_GAME ~CSR115AD.CRE~ BEGIN
   INCLUDE ~%csr_root%/lib/comp115.tpa~
 END
 

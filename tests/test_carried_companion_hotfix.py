@@ -14,7 +14,7 @@ from test_comp285_installer import EffectiveResources, InstallerFixture, ROOT, W
 from test_khalid_continuity_installer import dialog_states
 
 SOURCE = os.environ.get("CSR198_SOURCE_GAME")
-HOTFIX_ZIP = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-windows.zip"
+HOTFIX_ZIP = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-fix2-windows.zip"
 
 COPY_RESOURCES = (
     "bd0010.bcs bd0020.bcs bd0101.bcs bd0102.bcs bd0103.bcs bd0104.bcs bd0108.bcs "
@@ -295,7 +295,7 @@ class StandaloneHotfixZipTests(InstallerFixture):
         self.assertNotIn("WARNING:", res1.stdout + res1.stderr)
         log_after = log_path.read_text(encoding="utf-8")
         self.assertIn("// SoD remix: keep all companions at SoD start:", log_after)
-        self.assertIn("// SoD Remix v0.6.18 Hotfix:", log_after)
+        self.assertIn("// SoD Remix v0.6.18-fix2 Hotfix:", log_after)
         self.assertEqual(worldmap_before, (self.override / "worldmap.wmp").read_bytes())
         assert_carried_invariants(self, self, has_210=True)
 
@@ -312,6 +312,54 @@ class StandaloneHotfixZipTests(InstallerFixture):
         active_before = [line for line in log_before.splitlines() if line.strip() and not line.lstrip().startswith("//")]
         active_after = [line for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.lstrip().startswith("//")]
         self.assertEqual(active_before, active_after)
+
+    def test_v1_to_fix2_upgrade_and_subfolder_batch_install_restore_bdcut24(self):
+        # Simulate a prior v1 hotfix install where arrival.baf omitted the Bridgefort re-entry block
+        # and WeiDU.log carries setup-chriz-sod-remix without #115 explicit trigger other than CS115SAA/CSR115AD.
+        (self.game / "WeiDU.log").write_text(
+            "".join(
+                f"~CHRIZ-SOD-REMIX/SETUP-CHRIZ-SOD-REMIX.TP2~ #0 #{comp} // fixture prerequisite\n"
+                for comp in (110, 140, 150, 185, 197, 198, 210)
+            ),
+            encoding="utf-8",
+        )
+        with zipfile.ZipFile(HOTFIX_ZIP) as zf:
+            zf.extractall(self.game)
+        # Create CS115SAA.BCS as left by an earlier #115 install and simulate v1 arrival.baf missing EndCutSceneMode
+        arrival_path = self.game / "CSR_COMPANION_HOTFIX/payload/baf/csr115/arrival.baf"
+        v2_arrival = arrival_path.read_text(encoding="utf-8")
+        v1_only_arrival = v2_arrival.split('  OR(2)\n    GlobalGT("bd_bridgefort_plot","global",0)')[0].rstrip().rsplit("\nIF\n", 1)[0] + "\n"
+        arrival_path.write_text(v1_only_arrival, encoding="utf-8")
+        (self.override / "cs115saa.bcs").write_bytes((self.override / "bdcut24.bcs").read_bytes())
+
+        hotfix_exe = self.game / "setup-csr_companion_hotfix.exe"
+        cmd = [
+            str(hotfix_exe), "--noautoupdate", "--no-exit-pause", "--skip-at-view",
+            "--language", "0", "--use-lang", "en_us", "--force-install-list", "100",
+        ]
+        res_v1 = subprocess.run(cmd, cwd=self.game, capture_output=True, text=True, timeout=180)
+        self.assertEqual(0, res_v1.returncode, res_v1.stdout + res_v1.stderr)
+        self.assertNotIn(b"122OB", (self.override / "bdcut24.bcs").read_bytes())
+
+        # Simulate Windows "Extract All..." extracting fix2 into a subfolder inside game root, then running Install-Patch.bat
+        subfolder = self.game / "CSR_COMPANION_HOTFIX-v0.6.18-fix2-windows"
+        subfolder.mkdir()
+        with zipfile.ZipFile(HOTFIX_ZIP) as zf:
+            zf.extractall(subfolder)
+        env = {**os.environ, "CSR_HOTFIX_NOPAUSE": "1"}
+        res_bat = subprocess.run(
+            ["cmd", "/c", str(subfolder / "Install-Patch.bat")],
+            cwd=subfolder,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        self.assertEqual(0, res_bat.returncode, res_bat.stdout + res_bat.stderr)
+        self.assertIn("[VERIFIED] Bridgefort Wardstone re-entry fix is active in override\\bdcut24.bcs.", res_bat.stdout)
+        self.assertIn("SUCCESS! (v0.6.18-fix2)", res_bat.stdout)
+        self.assertIn(b"122OB", (self.override / "bdcut24.bcs").read_bytes())
+        self.assertIn('globalgt("bd_bridgefort_plot","global",0)', self.decompile("bdcut24.bcs").lower())
 
 
 if __name__ == "__main__":
