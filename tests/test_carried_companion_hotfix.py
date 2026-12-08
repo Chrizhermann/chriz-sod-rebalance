@@ -186,6 +186,11 @@ def assert_carried_invariants(test: unittest.TestCase, fixture: InstallerFixture
     test.assertIn('!AreaCheck("BD2000")', bd2000)
     test.assertIn('GlobalLT("bd_npc_camp_chapter","GLOBAL",3)', bd2000)
     test.assertIn('Global("CSR_SOD_MET_KHALID","GLOBAL",1)', bd2000)
+    test.assertIn('setglobal("bd_bridgefort_plot","global",7)', bd2000.lower())
+
+    bdcut24 = fixture.decompile("bdcut24.bcs").lower()
+    test.assertIn('globalgt("bd_bridgefort_plot","global",0)', bdcut24)
+    test.assertIn('endcutscenemode()', bdcut24)
 
     rasaad = dialog_states((fixture.override / "bdrasaad.dlg").read_bytes())
     test.assertIn('global("csr_sod_met_rasaad","global",1)', rasaad[100].trigger)
