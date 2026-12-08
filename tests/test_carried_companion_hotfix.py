@@ -21,7 +21,8 @@ COPY_RESOURCES = (
     "bd0109.bcs bd0110.bcs bd0111.bcs bd1000.bcs bd2000.bcs bd2100.bcs bd3000.bcs "
     "bd7000.bcs bd7100.bcs bdbaldur.bcs bdparty.bcs bdcut24.bcs bdban037.bcs "
     "bdban103.bcs bdvoghil.bcs bdkhalid.bcs bdfritz.bcs bdcut04.bcs cutskip.bcs "
-    "bdbarghe.dlg bdbfort.dlg bdjaheir.dlg bdjegg.dlg bdkhalid.dlg bdneera.dlg "
+    "bdbarghe.dlg bdbf1.dlg bdbf2.dlg bdbfort.dlg bdjaheir.dlg bdjegg.dlg "
+    "bdkhalid.dlg bdneera.dlg dynahj.dlg edwinj.dlg baelothj.dlg "
     "bdvoghil.dlg bdwynan.dlg bdsafana.dlg bdfritz.dlg bdrasaad.dlg bdsharte.dlg "
     "bddialog.2da worldmap.wmp "
     "bd0120.are bd0102.are bd0110.are bd0109.are bd0104.are bd1000.are bd2000.are "
@@ -212,6 +213,27 @@ def assert_carried_invariants(test: unittest.TestCase, fixture: InstallerFixture
     test.assertTrue(any('isvalidforpartydialogue("khalid")' in t.trigger and t.destination == "khalij" for t in bdjaheir[104].transitions))
     test.assertTrue(any('isvalidforpartydialogue("khalid")' in t.trigger and t.destination == "khalij" for t in bdjaheir[105].transitions))
     test.assertTrue(any('!global("csr_jh_carry","global",1)' in t.trigger and t.state >= 109 for t in bdjaheir[77].transitions))
+
+    khalij = dialog_states((fixture.override / "khalij.dlg").read_bytes())
+    spellstone_routes = {
+        ("bdwynan", 4): False,
+        ("bdwynan", 7): False,
+        ("bdbf2", 3): False,
+    }
+    for dlg_name in ("bdbf1.dlg", "bdbf2.dlg", "bdwynan.dlg", "dynahj.dlg", "edwinj.dlg", "baelothj.dlg"):
+        states = dialog_states((fixture.override / dlg_name).read_bytes())
+        for st in states:
+            for t in st.transitions:
+                test.assertFalse(
+                    t.destination == "bdkhalid" and t.state in (72, 73, 74),
+                    f"{dlg_name} still targets BDKHALID {t.state}",
+                )
+                if t.destination == "khalij" and t.state >= 272:
+                    for nxt in khalij[t.state].transitions:
+                        key = (nxt.destination, nxt.state)
+                        if key in spellstone_routes:
+                            spellstone_routes[key] = True
+    test.assertTrue(all(spellstone_routes.values()), f"missing Spellstone KHALIJ routes: {spellstone_routes}")
 
 
 @unittest.skipUnless(WEIDU.is_file() and SOURCE, "set CSR198_SOURCE_GAME for copied-resource fixtures")

@@ -1092,6 +1092,21 @@ IF %csr115_weight_khj276% ~~ THEN BEGIN %csr115_khalij_276%
   IF ~~ THEN EXTERN ~bdjaheir~ %csr115_bdjaheir_108%
 END
 
+IF %csr115_weight_khj277% ~~ THEN BEGIN %csr115_khalij_277%
+  SAY #%csr115_s43418%
+  IF ~~ THEN EXTERN ~bdwynan~ 4
+END
+
+IF %csr115_weight_khj278% ~~ THEN BEGIN %csr115_khalij_278%
+  SAY #%csr115_s43433%
+  IF ~~ THEN EXTERN ~bdwynan~ 7
+END
+
+IF %csr115_weight_khj279% ~~ THEN BEGIN %csr115_khalij_279%
+  SAY #%csr115_s43454%
+  IF ~~ THEN EXTERN ~bdbf2~ 3
+END
+
 END
 
 REPLACE ~csr115ad~

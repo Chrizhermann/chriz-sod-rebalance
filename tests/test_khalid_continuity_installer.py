@@ -836,6 +836,23 @@ class KhalidContinuityInstallerTests(unittest.TestCase):
         self.assertEqual(3, len(commands))
         self.assertTrue(all('"khalid"' not in a for _, a in commands))
 
+    def test_spellstone_party_khalid_interjections_route_through_join_dialogue(self):
+        game = self.installed_game()
+        bdwynan = dialog_states(game.tree()["bdwynan.dlg"])
+        khalij = dialog_states(game.tree()["khalij.dlg"])
+        khalid_ext = [t for t in bdwynan[8].transitions
+                      if 'isvalidforpartydialogue("khalid")' in t.trigger]
+        self.assertEqual(1, len(khalid_ext))
+        self.assertEqual("khalij", khalid_ext[0].destination)
+        self.assertFalse(any(t.destination == "bdkhalid" and t.state in (72, 73, 74)
+                             for st in bdwynan for t in st.transitions))
+        spellstone_chain = khalij[khalid_ext[0].state]
+        self.assertEqual([("bdbf2", 3)], [(t.destination, t.state) for t in spellstone_chain.transitions])
+        self.assertTrue(any([(t.destination, t.state) for t in st.transitions] == [("bdwynan", 4)]
+                            for st in khalij[-3:]))
+        self.assertTrue(any([(t.destination, t.state) for t in st.transitions] == [("bdwynan", 7)]
+                            for st in khalij[-3:]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -25,6 +25,7 @@ INCLUDE ~%csr_root%/lib/comp110_continuity.tpa~
 
 // #115: Khalid & Jaheira Bridgefort/party continuity (only if #115 is present)
 ACTION_IF MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ 115 OR
+          FILE_EXISTS_IN_GAME ~CSR115S.2DA~ OR
           FILE_EXISTS_IN_GAME ~CS115SAA.BCS~ OR
           FILE_EXISTS_IN_GAME ~CSR115AD.CRE~ BEGIN
   INCLUDE ~%csr_root%/lib/comp115.tpa~

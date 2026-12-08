@@ -7,6 +7,7 @@ Standalone Windows hotfix for **Chriz Easy BG 0.1.2** (and existing SoD Remix v0
 - Keeps dismissal, boot dialogue, camp travel, and rejoin routes working cleanly for carried SoD and BG1 companions across all SoD camps (`BD1000`, `BD7100`, `BD3000`).
 - Fixes Khalid & Jaheira carryover detection and adds Jaheira's greeting when Khalid is already in your party as well as her solo Bridgefort lines when she came north without him.
 - Restores the Bridgefort Wardstone portal re-entry block in `BDCUT24.BCS` (and the hostile surrender progression block in `BD2000.BCS`) so re-entering Bridgefort after the first visit no longer stalls on a black screen.
+- Also fixes Beamdog's Bridgefort Spellstone Khalid-in-party interjection target (`BDKHALID` -> `KHALIJ`/`BDKHALIJ`) so `BD_SDD200` always progresses cleanly with Khalid in the party.
 
 ## How to install
 1. **Quit Baldur's Gate completely to the desktop first** (BG2:EE caches cutscene scripts in memory, so reloading a save while the game is open is not enough).
