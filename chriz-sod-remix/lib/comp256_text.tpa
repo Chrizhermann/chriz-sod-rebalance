@@ -1,6 +1,9 @@
 // Own Phossey's explanation text and the complete Bwoosh description.
 // Foreign dialogue transitions, item mechanics and shared TLK strings stay intact.
-INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
 DEFINE_ACTION_FUNCTION csr256_text_preflight BEGIN
 END
 DEFINE_ACTION_FUNCTION csr256_text_install BEGIN

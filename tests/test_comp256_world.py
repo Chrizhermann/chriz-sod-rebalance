@@ -110,8 +110,11 @@ class BridgeWorldTests(unittest.TestCase):
 7 CreateCreature(S:NewObject*,P:Location*,I:Face*DIR)
 115 SetGlobalTimer(S:Name*,S:Area*,I:Time*GTimes)
 173 AddJournalEntry(I:Entry*,I:Type*JourType)
+177 TriggerActivation(O:Object*,I:State*Boolean)
 244 SaveLocation(S:Area*,S:Global*,P:Point*)
 308 AddMapNoteColor(P:Position*,I:StringRef*,I:Color*Mapnotes)
+332 AddAreaFlag(I:Type*AREAFLAG)
+333 RemoveAreaFlag(I:Type*AREAFLAG)
 ''', 'trigger': '''0x4011 HPGT(O:Object*,I:HitPoints*)
 0x4034 GlobalGT(S:Name*,S:Area*,I:Value*)
 0x4035 GlobalLT(S:Name*,S:Area*,I:Value*)
@@ -125,6 +128,7 @@ class BridgeWorldTests(unittest.TestCase):
 0x40D2 DifficultyLT(I:Amount*DIFFLEV)
 ''', 'dir':'0 S\n14 SE\n12 E\n6 NW\n', 'jourtype':'1 QUEST\n',
           'gtimes':'30 FIVE_ROUNDS\n', 'mapnotes':'0 RED\n',
+          'areaflag':'32 NOREST\n64 NOTRAVEL\n',
           'state':'128 STATE_STONE_DEATH\n',
           'difflev':'1 EASIEST\n2 EASY\n3 NORMAL\n4 HARD\n5 HARDEST\n'}
         for name,text in ids.items():
@@ -196,8 +200,23 @@ LAF csr256_world_install END
         expected_aftermath=expected_aftermath.replace('SETGLOBAL("BD_PLOT","GLOBAL",293)',
             'SETGLOBAL("CSR256_STAGE","BD2000",3)SETGLOBAL("BD_PLOT","GLOBAL",293)').replace(
             'CREATECREATURE("BDBENCE",[2425.2660],NW)',
-            'CREATECREATUREOBJECT("BDBENCE",PLAYER1,6,0,0)')
+            'CREATECREATUREOBJECT("BDBENCE",PLAYER1,6,0,0)').replace(
+            'ADDJOURNALENTRY(123,QUEST)',
+            'ADDJOURNALENTRY(123,QUEST)REMOVEAREAFLAG(NOTRAVEL)REMOVEAREAFLAG(NOREST)').replace(
+            'SETGLOBAL("BD_CANT_REST","MYAREA",0)',
+            'SETGLOBAL("BD_CANT_REST","MYAREA",0)TRIGGERACTIVATION("TRANBD2100",TRUE)'
+            'TRIGGERACTIVATION("TELEPORT_OUTSIDE",TRUE)TRIGGERACTIVATION("TRANBD2010",TRUE)')
         self.assertEqual(victory_actions,expected_aftermath)
+        stage_blocks=[(guard,actions) for guard,actions in blocks if 'SetGlobal("CSR256_STAGE","BD2000",2)' in actions]
+        self.assertEqual(len(stage_blocks),1)
+        stage_actions=compact(stage_blocks[0][1])
+        for action in ('ADDAREAFLAG(NOTRAVEL)', 'ADDAREAFLAG(NOREST)',
+                       'SETGLOBAL("BD_CANT_REST","MYAREA",1)',
+                       'TRIGGERACTIVATION("TRANBD2100",FALSE)',
+                       'TRIGGERACTIVATION("TELEPORT_OUTSIDE",FALSE)',
+                       'TRIGGERACTIVATION("TRANBD2010",FALSE)',
+                       'ADDJOURNALENTRY('):
+            self.assertIn(action, stage_actions)
         spawns=[(guard,actions) for guard,actions in blocks if 'CSR256_REQUEST' in guard]
         self.assertEqual(len(spawns),4)
         for guard,actions in spawns:

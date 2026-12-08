@@ -13,7 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 MOD_SRC = ROOT / "chriz-sod-remix"
 LIVE_PATCH = ROOT / "live-patch"
-DEFAULT_OUTPUT = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-fix2-windows.zip"
+DEFAULT_OUTPUT = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-fix3-windows.zip"
 LEGACY_OUTPUT = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-windows.zip"
 
 PAYLOAD_LIBS = (
@@ -26,6 +26,7 @@ PAYLOAD_LIBS = (
     "comp115.tpa",
     "csr115_dialog.tpa",
     "comp256_world.tpa",
+    "comp256_timer.tpa",
     "comp198.tpa",
     "comp198_skie.tpa",
     "comp198_seed.tpa",

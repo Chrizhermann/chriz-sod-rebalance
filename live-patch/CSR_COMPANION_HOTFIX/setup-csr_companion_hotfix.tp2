@@ -1,6 +1,6 @@
 BACKUP ~weidu_external/backup/CSR_COMPANION_HOTFIX~
 AUTHOR ~Chriz (https://github.com/Chrizhermann/chriz-sod-rebalance)~
-VERSION ~v0.6.18-fix2~
+VERSION ~v0.6.18-fix3~
 
 LANGUAGE ~English~
          ~english~
@@ -53,4 +53,21 @@ ACTION_IF csr_has_210 BEGIN
     END
   BUT_ONLY
   EXTEND_TOP ~bd1000.bcs~ ~%csr_root%/baf/rasaad1k.baf~
+END
+
+// #256 / #258: Boareskyr Bridge lockdown, journal entry, and guaranteed Game Over (only if #256 is present)
+OUTER_SET csr_has_256 = MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ 256 OR
+                        FILE_EXISTS_IN_GAME ~CSR256FM.CRE~
+ACTION_IF NOT csr_has_256 AND FILE_EXISTS_IN_GAME ~bd2000.bcs~ BEGIN
+  COPY_EXISTING - ~bd2000.bcs~ ~override~
+    DECOMPILE_AND_PATCH BEGIN
+      SET csr_has_256 = INDEX_BUFFER (~"CSR256_STAGE"~) >= 0
+    END
+END
+ACTION_IF csr_has_256 BEGIN
+  OUTER_SET csr256_warning = RESOLVE_STR_REF(@25601)
+  OUTER_SET csr256_assault_journal = RESOLVE_STR_REF(@25617)
+  INCLUDE ~%csr_root%/lib/comp256_timer.tpa~
+  LAF csr256_world_install END
+  LAF csr256_timer_install END
 END

@@ -100,7 +100,12 @@ END
     CreateCreatureObject("bdbence",Player1,6,0,0)
 %csr256_skie%
 %route_retreat%    AddJournalEntry(%csr256_journal%,QUEST)
+    RemoveAreaFlag(NOTRAVEL)
+    RemoveAreaFlag(NOREST)
     SetGlobal("bd_cant_rest","myarea",0)
+    TriggerActivation("TranBD2100",TRUE)
+    TriggerActivation("Teleport_outside",TRUE)
+    TriggerActivation("Tranbd2010",TRUE)
     SetGlobalTimer("BD_NPC_BANTER","GLOBAL",30)
 END
 
@@ -182,6 +187,10 @@ END
 DEFINE_ACTION_FUNCTION csr256_world_preflight BEGIN END
 
 DEFINE_ACTION_FUNCTION csr256_world_install BEGIN
+  ACTION_IF NOT VARIABLE_IS_SET csr256_assault_journal BEGIN
+    OUTER_SET csr256_assault_journal = 59771
+    ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr256_assault_journal += 200000 END
+  END
   LAF csr_ensure_script STR_VAR script = ~BD2000~ END
   COPY_EXISTING ~BD2000.BCS~ ~override~
     DECOMPILE_AND_PATCH BEGIN
@@ -243,6 +252,13 @@ IF
 THEN
   RESPONSE #100
     SetGlobal("CSR256_STAGE","BD2000",2)
+    AddAreaFlag(NOTRAVEL)
+    AddAreaFlag(NOREST)
+    SetGlobal("bd_cant_rest","myarea",1)
+    TriggerActivation("TranBD2100",FALSE)
+    TriggerActivation("Teleport_outside",FALSE)
+    TriggerActivation("Tranbd2010",FALSE)
+    AddJournalEntry(%csr256_assault_journal%,QUEST)
     DisplayStringNoName(Player1,%csr256_warning%)
 END
 ~

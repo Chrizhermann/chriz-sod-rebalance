@@ -84,3 +84,34 @@ ACTION_IF FILE_EXISTS_IN_GAME ~bdrasaad.dlg~ BEGIN
   >>>>>>>>
   COMPILE EVALUATE_BUFFER ~.../csr110-rasaad.d~
 END
+
+ACTION_IF FILE_EXISTS_IN_GAME ~bdpfaug.dlg~ BEGIN
+  LAF csr_ensure_dlg_states INT_VAR count = 1 STR_VAR dialog = ~bdpfaug~ END
+  <<<<<<<< .../csr110-pfaug.d
+  REPLACE_STATE_TRIGGER ~bdpfaug~ 0 ~GlobalLT("bd_viconia_join","global",2)
+AreaCheck("bd0101")
+!Dead("viconia")
+InMyArea("viconia")
+!InPartyAllowDead("viconia")
+!IsValidForPartyDialogue("viconia")~
+  >>>>>>>>
+  COMPILE ~.../csr110-pfaug.d~
+END
+
+ACTION_IF FILE_EXISTS_IN_GAME ~bdtroll2.dlg~ BEGIN
+  LAF csr_ensure_dlg_states INT_VAR count = 1 STR_VAR dialog = ~bdtroll2~ END
+  <<<<<<<< .../csr110-troll2.d
+  ALTER_TRANS ~bdtroll2~
+  BEGIN 0 END
+  BEGIN 1 END
+  BEGIN
+    "TRIGGER" ~GlobalLT("bd_plot","global",250)
+!Dead("dorn")
+See("dorn")
+!InPartyAllowDead("dorn")
+!IsValidForPartyDialogue("dorn")
+Global("bd_release_dorn","bd2000",0)~
+  END
+  >>>>>>>>
+  COMPILE ~.../csr110-troll2.d~
+END

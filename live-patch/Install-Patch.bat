@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 echo ============================================================
 echo   Chriz Easy BG / SoD Remix - Carried Companion Hotfix
-echo   Target: v0.6.18-fix2 (Companion Continuity + Bridgefort Portal Fix)
+echo   Target: v0.6.18-fix3 (Companion Continuity + Bridgefort & Bridge Fix)
 echo ============================================================
 echo.
 
@@ -44,7 +44,7 @@ if not "%ERRORLEVEL%"=="0" (
   echo [ERROR] Outdated hotfix payload detected in:
   echo   %cd%\CSR_COMPANION_HOTFIX\payload\baf\csr115\arrival.baf
   echo.
-  echo Please extract ALL files from CSR_COMPANION_HOTFIX-v0.6.18-fix2-windows.zip
+    echo Please extract ALL files from CSR_COMPANION_HOTFIX-v0.6.18-fix3-windows.zip
   echo directly into the game folder and overwrite all existing files.
   echo.
   if not defined CSR_HOTFIX_NOPAUSE pause
@@ -62,7 +62,7 @@ if "%ERRORLEVEL%"=="0" (
   goto :check_running
 )
 
-echo Installing SoD Companion Continuity Hotfix v0.6.18-fix2...
+echo Installing SoD Companion Continuity Hotfix v0.6.18-fix3...
 echo.
 "setup-csr_companion_hotfix.exe" --noautoupdate --no-exit-pause --skip-at-view --language 0 --use-lang en_US --force-install-list 100
 set "EXIT_CODE=%ERRORLEVEL%"
@@ -82,7 +82,7 @@ if "%EXIT_CODE%"=="0" (
 echo.
 if "%EXIT_CODE%"=="0" (
   echo ============================================================
-  echo   SUCCESS! ^(v0.6.18-fix2^) The hotfix has been installed cleanly.
+  echo   SUCCESS! ^(v0.6.18-fix3^) The hotfix has been installed cleanly.
   echo   You can close this window and launch the game from Chriz Easy BG.
   echo ============================================================
 ) else (

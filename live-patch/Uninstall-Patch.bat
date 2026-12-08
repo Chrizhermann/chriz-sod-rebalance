@@ -28,7 +28,7 @@ if "%ERRORLEVEL%"=="0" (
   goto :check_running
 )
 
-echo Uninstalling SoD Companion Continuity Hotfix v0.6.18-fix2...
+echo Uninstalling SoD Companion Continuity Hotfix v0.6.18-fix3...
 echo.
 "setup-csr_companion_hotfix.exe" --noautoupdate --no-exit-pause --skip-at-view --language 0 --use-lang en_US --force-uninstall-list 100
 set "EXIT_CODE=%ERRORLEVEL%"

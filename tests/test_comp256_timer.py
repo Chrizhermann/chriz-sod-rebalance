@@ -58,11 +58,16 @@ def write_timer_ids(game):
 120 StartCutSceneEx(S:CutScene*,I:evaluateConditions*BOOLEAN)
 121 StartCutSceneMode()
 122 EndCutSceneMode()
+123 ClearAllActions()
 127 CutSceneId(O:Object*)
+173 AddJournalEntry(I:Entry*,I:Type*JourType)
+177 TriggerActivation(O:Object*,I:State*Boolean)
 202 FadeToColor(P:Point*,I:Blue*)
 254 ScreenShake(P:Point*,I:Duration*)
 262 DisplayStringNoName(O:Object*,I:StrRef*)
 269 DisplayStringHead(O:Object*,I:StrRef*)
+332 AddAreaFlag(I:Type*AREAFLAG)
+333 RemoveAreaFlag(I:Type*AREAFLAG)
 346 DisplayStringNoNameHead(O:Object*,I:StrRef*)
 366 GameOver(I:StrRef*)
 387 SetCutSceneBreakable(I:BOOL*BOOLEAN)
@@ -90,6 +95,8 @@ def write_timer_ids(game):
 ''',
         'state': '128 STATE_STONE_DEATH\n',
         'difflev': '1 EASIEST\n2 EASY\n3 NORMAL\n4 HARD\n5 HARDEST\n',
+        'areaflag': '32 NOREST\n64 NOTRAVEL\n',
+        'jourtype': '1 QUEST\n',
         'gtimes': '',
     }
     for name, content in entries.items():
@@ -202,6 +209,8 @@ class TimerDecisions(Decisions):
                   'DisplayStringNoNameHead', 'DisplayStringHeadNoLog',
                   'PlaySound', 'PlaySoundNotRanged', 'ScreenShake',
                   'StartCutScene', 'StartCutSceneMode', 'EndCutSceneMode',
+                  'ClearAllActions', 'AddAreaFlag', 'RemoveAreaFlag',
+                  'TriggerActivation', 'AddJournalEntry',
                   'StartCutSceneEx', 'SetCutSceneBreakable',
                   'CutSceneId', 'FadeToColor', 'Wait', 'GameOver'}:
             self.actions.append((fn, *(atom(a) for a in args)))
@@ -280,9 +289,16 @@ class CompiledBridgeTimerTests(unittest.TestCase):
     def test_ready_stage_advances_before_any_clock_starts(self):
         model = self.model()
         model.variables[('BD2000', 'CSR256_STAGE')] = 1
-        model.step()
+        actions = model.step()
         self.assertEqual(2, model.value('CSR256_STAGE'))
         self.assertEqual(0, model.value('CSR256_CLOCK'))
+        self.assertIn(('AddAreaFlag', 'NOTRAVEL'), actions)
+        self.assertIn(('AddAreaFlag', 'NOREST'), actions)
+        self.assertIn(('SetGlobal', 'BD_CANT_REST', 'MYAREA', 1), actions)
+        self.assertIn(('TriggerActivation', 'TRANBD2100', 0), actions)
+        self.assertIn(('TriggerActivation', 'TELEPORT_OUTSIDE', 0), actions)
+        self.assertIn(('TriggerActivation', 'TRANBD2010', 0), actions)
+        self.assertTrue(any(a[0] == 'AddJournalEntry' for a in actions))
         model.step()
         self.assertEqual(1, model.value('CSR256_CLOCK'))
 
@@ -444,17 +460,24 @@ class CompiledBridgeTimerTests(unittest.TestCase):
         self.assertEqual(4, model.value('CSR256_STAGE'))
         self.assertEqual(0, model.value('CSR256_WARN'))
         launches = [a for a in actions if a[0].startswith('StartCutScene')]
-        self.assertEqual([('StartCutSceneEx', 'CSR26END', 0)], launches)
-        launch_at = actions.index(launches[0])
+        self.assertEqual([('StartCutSceneMode',), ('StartCutSceneEx', 'CSR26END', 0)], launches)
+        launch_at = actions.index(('StartCutSceneEx', 'CSR26END', 0))
+        self.assertIn(('ClearAllActions',), actions)
+        self.assertLess(actions.index(('ClearAllActions',)), actions.index(('StartCutSceneMode',)))
+        self.assertLess(actions.index(('StartCutSceneMode',)), launch_at)
         self.assertLess(actions.index(('SetGlobal', 'CSR256_CLOCK', 'BD2000', 4)), launch_at)
         self.assertLess(actions.index(('SetGlobal', 'CSR256_STAGE', 'BD2000', 4)), launch_at)
         model = model.reload(self.baf)
         self.assertFalse(any(a[0].startswith('StartCutScene') for a in model.step()))
+        model.time += 6
+        fallback_actions = model.step()
+        self.assertTrue(any(a[0] == 'GameOver' for a in fallback_actions))
 
     def test_failure_resource_uses_fade_and_native_gameover_without_explosion_or_party_kill(self):
         actions = TimerDecisions(self.failure).step()
         names = [a[0] for a in actions]
         self.assertEqual('CutSceneId', names[0])
+        self.assertNotIn('EndCutSceneMode', names)
         self.assertIn(('SetCutSceneBreakable', 0), actions)
         self.assertEqual('GameOver', names[-1])
         self.assertLess(names.index('FadeToColor'), names.index('GameOver'))

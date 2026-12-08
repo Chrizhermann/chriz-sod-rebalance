@@ -1,6 +1,9 @@
 // Bence must complete his existing wrap before the door opens and the Bhaal
 // crossing advances the story. Bring him to the party after victory.
-INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
 DEFINE_ACTION_FUNCTION csr256_aftermath_preflight BEGIN END
 
 DEFINE_ACTION_FUNCTION csr256_aftermath_install BEGIN

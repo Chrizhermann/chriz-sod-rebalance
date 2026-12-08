@@ -14,7 +14,7 @@ from test_comp285_installer import EffectiveResources, InstallerFixture, ROOT, W
 from test_khalid_continuity_installer import dialog_states
 
 SOURCE = os.environ.get("CSR198_SOURCE_GAME")
-HOTFIX_ZIP = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-fix2-windows.zip"
+HOTFIX_ZIP = ROOT / "dist" / "CSR_COMPANION_HOTFIX-v0.6.18-fix3-windows.zip"
 
 COPY_RESOURCES = (
     "bd0010.bcs bd0020.bcs bd0101.bcs bd0102.bcs bd0103.bcs bd0104.bcs bd0108.bcs "
@@ -22,7 +22,7 @@ COPY_RESOURCES = (
     "bd7000.bcs bd7100.bcs bdbaldur.bcs bdparty.bcs bdcut24.bcs bdban037.bcs "
     "bdban103.bcs bdvoghil.bcs bdkhalid.bcs bdfritz.bcs bdcut04.bcs cutskip.bcs "
     "bdbarghe.dlg bdbf1.dlg bdbf2.dlg bdbfort.dlg bdjaheir.dlg bdjegg.dlg "
-    "bdkhalid.dlg bdneera.dlg dynahj.dlg edwinj.dlg baelothj.dlg "
+    "bdkhalid.dlg bdneera.dlg dynahj.dlg edwinj.dlg baelothj.dlg bdpfaug.dlg bdtroll2.dlg "
     "bdvoghil.dlg bdwynan.dlg bdsafana.dlg bdfritz.dlg bdrasaad.dlg bdsharte.dlg "
     "bddialog.2da worldmap.wmp "
     "bd0120.are bd0102.are bd0110.are bd0109.are bd0104.are bd1000.are bd2000.are "
@@ -235,6 +235,14 @@ def assert_carried_invariants(test: unittest.TestCase, fixture: InstallerFixture
                             spellstone_routes[key] = True
     test.assertTrue(all(spellstone_routes.values()), f"missing Spellstone KHALIJ routes: {spellstone_routes}")
 
+    bdpfaug = dialog_states((fixture.override / "bdpfaug.dlg").read_bytes())
+    test.assertIn('!inpartyallowdead("viconia")', bdpfaug[0].trigger)
+    test.assertIn('!isvalidforpartydialogue("viconia")', bdpfaug[0].trigger)
+
+    bdtroll2 = dialog_states((fixture.override / "bdtroll2.dlg").read_bytes())
+    test.assertIn('!inpartyallowdead("dorn")', bdtroll2[0].transitions[1].trigger)
+    test.assertIn('!isvalidforpartydialogue("dorn")', bdtroll2[0].transitions[1].trigger)
+
 
 @unittest.skipUnless(WEIDU.is_file() and SOURCE, "set CSR198_SOURCE_GAME for copied-resource fixtures")
 class CarriedCompanionFullInstallTests(InstallerFixture):
@@ -317,7 +325,7 @@ class StandaloneHotfixZipTests(InstallerFixture):
         self.assertNotIn("WARNING:", res1.stdout + res1.stderr)
         log_after = log_path.read_text(encoding="utf-8")
         self.assertIn("// SoD remix: keep all companions at SoD start:", log_after)
-        self.assertIn("// SoD Remix v0.6.18-fix2 Hotfix:", log_after)
+        self.assertIn("// SoD Remix v0.6.18-fix3 Hotfix:", log_after)
         self.assertEqual(worldmap_before, (self.override / "worldmap.wmp").read_bytes())
         assert_carried_invariants(self, self, has_210=True)
 
@@ -363,8 +371,8 @@ class StandaloneHotfixZipTests(InstallerFixture):
         self.assertEqual(0, res_v1.returncode, res_v1.stdout + res_v1.stderr)
         self.assertNotIn(b"122OB", (self.override / "bdcut24.bcs").read_bytes())
 
-        # Simulate Windows "Extract All..." extracting fix2 into a subfolder inside game root, then running Install-Patch.bat
-        subfolder = self.game / "CSR_COMPANION_HOTFIX-v0.6.18-fix2-windows"
+        # Simulate Windows "Extract All..." extracting fix3 into a subfolder inside game root, then running Install-Patch.bat
+        subfolder = self.game / "CSR_COMPANION_HOTFIX-v0.6.18-fix3-windows"
         subfolder.mkdir()
         with zipfile.ZipFile(HOTFIX_ZIP) as zf:
             zf.extractall(subfolder)
@@ -379,9 +387,53 @@ class StandaloneHotfixZipTests(InstallerFixture):
         )
         self.assertEqual(0, res_bat.returncode, res_bat.stdout + res_bat.stderr)
         self.assertIn("[VERIFIED] Bridgefort Wardstone re-entry fix is active in override\\bdcut24.bcs.", res_bat.stdout)
-        self.assertIn("SUCCESS! (v0.6.18-fix2)", res_bat.stdout)
+        self.assertIn("SUCCESS! (v0.6.18-fix3)", res_bat.stdout)
         self.assertIn(b"122OB", (self.override / "bdcut24.bcs").read_bytes())
         self.assertIn('globalgt("bd_bridgefort_plot","global",0)', self.decompile("bdcut24.bcs").lower())
+
+    def test_hotfix_updates_installed_comp256_bridge_lockdown_and_repeats_idempotently(self):
+        (self.game / "WeiDU.log").write_text(
+            "".join(
+                f"~CHRIZ-SOD-REMIX/SETUP-CHRIZ-SOD-REMIX.TP2~ #0 #{comp} // fixture prerequisite\n"
+                for comp in (110, 115, 140, 150, 185, 197, 198, 210, 256)
+            ),
+            encoding="utf-8",
+        )
+        with zipfile.ZipFile(HOTFIX_ZIP) as zf:
+            zf.extractall(self.game)
+        hotfix_exe = self.game / "setup-csr_companion_hotfix.exe"
+        cmd = [
+            str(hotfix_exe), "--noautoupdate", "--no-exit-pause", "--skip-at-view",
+            "--language", "0", "--use-lang", "en_us", "--force-install-list", "100",
+        ]
+        res1 = subprocess.run(cmd, cwd=self.game, capture_output=True, text=True, timeout=180)
+        self.assertEqual(0, res1.returncode, res1.stdout + res1.stderr)
+        self.assertNotIn("WARNING:", res1.stdout + res1.stderr)
+        bd2000 = self.decompile("bd2000.bcs")
+        for token in (
+            "AddAreaFlag(NOTRAVEL)",
+            "AddAreaFlag(NOREST)",
+            "RemoveAreaFlag(NOTRAVEL)",
+            "RemoveAreaFlag(NOREST)",
+            'TriggerActivation("TranBD2100",FALSE)',
+            'TriggerActivation("Teleport_outside",FALSE)',
+            'TriggerActivation("Tranbd2010",FALSE)',
+            'TriggerActivation("TranBD2100",TRUE)',
+            'TriggerActivation("Teleport_outside",TRUE)',
+            'TriggerActivation("Tranbd2010",TRUE)',
+            "StartCutSceneMode()",
+            '"CSR256_GO_FALLBACK"',
+        ):
+            self.assertIn(token, bd2000)
+        csr26end = self.decompile("csr26end.bcs")
+        self.assertIn("GameOver(", csr26end)
+        self.assertNotIn("EndCutSceneMode()", csr26end)
+
+        override_first = {p.name.casefold(): p.read_bytes() for p in self.override.iterdir() if p.is_file()}
+        res2 = subprocess.run(cmd, cwd=self.game, capture_output=True, text=True, timeout=180)
+        self.assertEqual(0, res2.returncode, res2.stdout + res2.stderr)
+        override_second = {p.name.casefold(): p.read_bytes() for p in self.override.iterdir() if p.is_file()}
+        self.assertEqual(override_first, override_second)
 
 
 if __name__ == "__main__":
