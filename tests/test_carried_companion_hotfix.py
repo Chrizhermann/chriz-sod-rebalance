@@ -259,7 +259,7 @@ class CarriedCompanionFullInstallTests(InstallerFixture):
                     self.assertEqual(1, sr_pixel(bmp, x, y))
 
     def test_components_110_115_198_210_install_cleanly(self):
-        (self.game / "WeiDU.log").write_text(
+        (self.game / "weidu.log").write_text(
             "".join(
                 f"~CHRIZ-SOD-REMIX/SETUP-CHRIZ-SOD-REMIX.TP2~ #0 #{comp} // fixture prerequisite\n"
                 for comp in (140, 150, 185, 197)
@@ -283,8 +283,8 @@ class StandaloneHotfixZipTests(InstallerFixture):
         seed_eet_game(self, self.source)
 
     def test_zip_installs_preserves_comments_repeats_idempotently_and_uninstalls(self):
-        # Seed a realistic prior CEBG 0.1.2 install with WeiDU.log comments.
-        (self.game / "WeiDU.log").write_text(
+        # Seed a realistic prior CEBG 0.1.2 install with weidu.log comments.
+        (self.game / "weidu.log").write_text(
             "".join(
                 f"~CHRIZ-SOD-REMIX/SETUP-CHRIZ-SOD-REMIX.TP2~ #0 #{comp} // fixture prerequisite\n"
                 for comp in (140, 150, 185, 197)
@@ -295,7 +295,7 @@ class StandaloneHotfixZipTests(InstallerFixture):
             "chriz-sod-remix/setup-chriz-sod-remix.tp2",
             "--force-install-list", "110", "115", "198", "210",
         ))
-        log_path = self.game / "WeiDU.log"
+        log_path = self.game / "weidu.log"
         log_before = log_path.read_text(encoding="utf-8")
         self.assertIn("// SoD remix: keep all companions at SoD start:", log_before)
 
@@ -345,8 +345,8 @@ class StandaloneHotfixZipTests(InstallerFixture):
 
     def test_v1_to_fix2_upgrade_and_subfolder_batch_install_restore_bdcut24(self):
         # Simulate a prior v1 hotfix install where arrival.baf omitted the Bridgefort re-entry block
-        # and WeiDU.log carries setup-chriz-sod-remix without #115 explicit trigger other than CS115SAA/CSR115AD.
-        (self.game / "WeiDU.log").write_text(
+        # and weidu.log carries setup-chriz-sod-remix without #115 explicit trigger other than CS115SAA/CSR115AD.
+        (self.game / "weidu.log").write_text(
             "".join(
                 f"~CHRIZ-SOD-REMIX/SETUP-CHRIZ-SOD-REMIX.TP2~ #0 #{comp} // fixture prerequisite\n"
                 for comp in (110, 140, 150, 185, 197, 198, 210)
@@ -392,7 +392,7 @@ class StandaloneHotfixZipTests(InstallerFixture):
         self.assertIn('globalgt("bd_bridgefort_plot","global",0)', self.decompile("bdcut24.bcs").lower())
 
     def test_hotfix_updates_installed_comp256_bridge_lockdown_and_repeats_idempotently(self):
-        (self.game / "WeiDU.log").write_text(
+        (self.game / "weidu.log").write_text(
             "".join(
                 f"~CHRIZ-SOD-REMIX/SETUP-CHRIZ-SOD-REMIX.TP2~ #0 #{comp} // fixture prerequisite\n"
                 for comp in (110, 115, 140, 150, 185, 197, 198, 210, 256)

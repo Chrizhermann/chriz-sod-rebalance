@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.6.18 - 2026-12-09
+
+- **110, 198, 210:** Preserve carried BG1/SoD companion continuity across all
+  SoD areas and camps (`CSR_SOD_MET_*` tracking, duplicate-spawn suppression,
+  camp travel in `BDPARTY`/`BD1000`/`BD7100`, Rasaad rejoin continuity, early
+  BG1 companion boot/camp dialogue & carried-only roster rows `13`–`17`, and
+  `BDPFAUG`/`BDTROLL2` in-party dialogue guards for Viconia and Dorn).
+- **115:** Fix carried Khalid & Jaheira cross-area detection, add Jaheira
+  party/solo Bridgefort greetings, restore Bridgefort Wardstone portal re-entry
+  (`BDCUT24.BCS`) and hostile surrender progression (`BD2000.BCS`), and route
+  Bridgefort Spellstone in-party Khalid interjections through `KHALIJ`/`BDKHALIJ`
+  instead of `BDKHALID`.
+- **256, 258:** Lock `BD2000` exits (`NOTRAVEL`, Bridgefort gate `TranBD2100`,
+  Wardstone circle `Teleport_outside`, NE cave `Tranbd2010`) and resting
+  (`NOREST`) after the Siege Break while the Boareskyr Bridge demolition battle
+  is active (restoring everything on victory), add an active *The Siege of
+  Dragonspear* assault journal entry (`@25617`), and trigger an unbreakable
+  `GameOver` cutscene plus 6-second area-script fallback when the timer expires.
+
 ## v0.6.17 - 2026-11-08
 
 - **Every component writes its decided result, whatever the game files hold.**
