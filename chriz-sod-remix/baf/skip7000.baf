@@ -1,8 +1,64 @@
 IF
   Global("bd_rasaad_spawn","bd7000",0)
-  InPartyAllowDead("rasaad")
+  OR(3)
+    InPartyAllowDead("rasaad")
+    Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+    Global("BD_RASAAD_DIED_IN_BG","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("bd_rasaad_spawn","bd7000",1)
+    Continue()
+END
+
+IF
+  Global("BD_RASAAD_DIED_IN_BG","GLOBAL",0)
+  Global("bd_rasaad_spawn","bd7000",0)
+  Global("Chapter","GLOBAL",8)
+  !StateCheck("Rasaad",STATE_REALLY_DEAD)
+  BeenInParty("rasaad")
+  !InPartyAllowDead("rasaad")
+  !Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_rasaad_spawn","bd7000",1)
+    MoveGlobal("bd7000","RASAAD",[2050.1500])
+    ApplySpellRES("bdresurr","RASAAD")
+    SmallWait(1)
+    ActionOverride("RASAAD",Face(NW))
+    ApplySpellRES("bdrejuve","rasaad")
+    ChangeEnemyAlly("rasaad",NEUTRAL)
+    ChangeSpecifics("rasaad",ALLIES)
+    ActionOverride("RASAAD",SetGlobal("bd_joined","locals",0))
+    ActionOverride("RASAAD",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("RASAAD",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("rasaad",ChangeAIScript("bdrasaad",OVERRIDE))
+    ActionOverride("rasaad",ChangeAIScript("",CLASS))
+    ActionOverride("rasaad",ChangeAIScript("BDSHOUT",RACE))
+    ActionOverride("rasaad",ChangeAIScript("BDMONK01",GENERAL))
+    ActionOverride("rasaad",ChangeAIScript("",DEFAULT))
+    ActionOverride("rasaad",SetDialogue("bdrasaad"))
+    Continue()
+END
+
+IF
+  Global("BD_RASAAD_DIED_IN_BG","GLOBAL",0)
+  Global("bd_rasaad_spawn","bd7000",0)
+  Global("Chapter","GLOBAL",8)
+  !StateCheck("Rasaad",STATE_REALLY_DEAD)
+  !BeenInParty("rasaad")
+  !InPartyAllowDead("rasaad")
+  !Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_rasaad_spawn","bd7000",1)
+    SetGlobal("SPRITE_IS_DEADRASAAD","GLOBAL",0)
+    CreateCreature("rasaad7",[2050.1500],NW)
+    ActionOverride("rasaad",MakeGlobalOverride())
+    ChangeSpecifics("rasaad",ALLIES)
+    ActionOverride("rasaad",ChangeAIScript("bdrasaad",OVERRIDE))
+    ActionOverride("rasaad",ChangeAIScript("",CLASS))
+    ActionOverride("rasaad",ChangeAIScript("BDSHOUT",RACE))
+    ActionOverride("rasaad",ChangeAIScript("BDMONK01",GENERAL))
+    ActionOverride("rasaad",ChangeAIScript("",DEFAULT))
     Continue()
 END

@@ -1,9 +1,14 @@
 // Component 115 owns these complete blocks.
 IF
   Global("csr_kh_carry","GLOBAL",0)
-  Global("bd_khal_spawn","bd2000",0)
-  OR(7)
+  !Global("csr_kh_fort","GLOBAL",2)
+  !GlobalGT("bd_bridgefort_plot","GLOBAL",0)
+  OR(2)
+    !AreaCheck("BD2000")
+    Global("bd_khal_spawn","bd2000",0)
+  OR(8)
     InPartyAllowDead("khalid")
+    Global("CSR_SOD_MET_KHALID","GLOBAL",1)
     Name("khalid",Player1)
     Name("khalid",Player2)
     Name("khalid",Player3)
@@ -19,7 +24,13 @@ END
 
 IF
   Global("csr_jh_carry","GLOBAL",0)
-  Global("bd_jah_spawn","bd7100",0)
+  OR(3)
+    GlobalLT("bd_npc_camp_chapter","GLOBAL",3)
+    Global("CSR_SOD_MET_JAHEIRA","GLOBAL",1)
+    AreaCheck("BD7100")
+  OR(2)
+    !AreaCheck("BD7100")
+    Global("bd_jah_spawn","bd7100",0)
   InPartyAllowDead("jaheira")
   GlobalLT("bd_plot","GLOBAL",240)
 THEN

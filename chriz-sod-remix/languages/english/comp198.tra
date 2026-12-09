@@ -2,6 +2,10 @@
 @2 = ~Not just now. Perhaps later.~
 @3 = ~Ready when you are.~
 @4 = ~Then let's go.~
+@5 = ~Should I wait here, or head back to the camp?~
+@6 = ~My mistake—stay with the party.~
+@7 = ~Head back to camp and wait for us there.~
+@8 = ~Wait right here for now.~
 
 @10 = ~Caelar's war has driven enough folk from their homes. If ye mean to stop her, ye'll have my hammer.~
 @11 = ~Have ye room for an old dwarf again?~
@@ -25,3 +29,13 @@
 @101 = ~Have you found something worth fighting yet?~
 @110 = ~At last! Tiax has endured enough of this cell. Release him, and he shall permit you to accompany him to greater things!~
 @111 = ~You return to seek the mighty Tiax's aid. A wise decision!~
+@120 = ~The balance of these lands is already strained by this crusade. I will walk beside you if you mean to restore it.~
+@121 = ~Nature does not forgive hesitation. Do you call upon my aid again?~
+@130 = ~Oh, splendid! A proper crusade—I'm sure none of them could manage without my superior intellect.~
+@131 = ~Back already? I thought you'd realize how sorely my brilliance is needed.~
+@140 = ~Dragging me along on an army's heels isn't quite my style, darling, though I suppose even war needs a touch of finesse.~
+@141 = ~Have you finally tired of marching without a proper companion?~
+@150 = ~Such glorious carnage on the horizon! Mommy says the road north promises simply delightful specimens to study!~
+@151 = ~Montaron! Wait—oh, never mind! Tell me you've come to take us back into the fray!~
+@160 = ~Keep your coin purse close and your blade closer if we're marching into Caelar's pack. Say the word.~
+@161 = ~Stopped wasting your time yet? I'm ready if there's work worth doing.~

@@ -1,0 +1,268 @@
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("minsc")
+  Global("CSR_SOD_MET_MINSC","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_MINSC","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("dynaheir")
+  Global("CSR_SOD_MET_DYNAHEIR","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_DYNAHEIR","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  OR(2)
+    Global("CSR_SOD_MET_MINSC","GLOBAL",1)
+    Global("CSR_SOD_MET_DYNAHEIR","GLOBAL",1)
+  Global("bd_minsc_followup","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_minsc_followup","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("safana")
+  Global("CSR_SOD_MET_SAFANA","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_SAFANA","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_SAFANA","GLOBAL",1)
+  Global("BD_Spoken_Safana","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("BD_Spoken_Safana","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("viconia")
+  Global("CSR_SOD_MET_VICONIA","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_VICONIA","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_VICONIA","GLOBAL",1)
+  Global("bd_viconia_join","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_viconia_join","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("rasaad")
+  Global("CSR_SOD_MET_RASAAD","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_RASAAD","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+  Global("BD_Spoken_Rasaad","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("BD_Spoken_Rasaad","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+  Global("bd_rasaad_join","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_rasaad_join","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("edwin")
+  Global("CSR_SOD_MET_EDWIN","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_EDWIN","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_EDWIN","GLOBAL",1)
+  Global("bd_edwin_talk","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_edwin_talk","GLOBAL",2)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_EDWIN","GLOBAL",1)
+  Global("bd_edwin_join","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_edwin_join","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("baeloth")
+  Global("CSR_SOD_MET_BAELOTH","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_BAELOTH","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_BAELOTH","GLOBAL",1)
+  Global("BD_Baeloth_Intro","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("BD_Baeloth_Intro","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_BAELOTH","GLOBAL",1)
+  Global("bd_baeloth_join","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_baeloth_join","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("dorn")
+  Global("CSR_SOD_MET_DORN","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_DORN","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  InPartyAllowDead("neera")
+  Global("CSR_SOD_MET_NEERA","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_NEERA","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_NEERA","GLOBAL",1)
+  Global("bd_neera_plot","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_neera_plot","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  !Global("csr_kh_fort","GLOBAL",2)
+  !GlobalGT("bd_bridgefort_plot","GLOBAL",0)
+  InPartyAllowDead("khalid")
+  Global("CSR_SOD_MET_KHALID","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_KHALID","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  GlobalLT("bd_npc_camp_chapter","GLOBAL",3)
+  InPartyAllowDead("jaheira")
+  Global("CSR_SOD_MET_JAHEIRA","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SOD_MET_JAHEIRA","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr110_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)
+  Global("CSR_SOD_MET_JAHEIRA","GLOBAL",1)
+  Global("bd_jaheira_join","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_jaheira_join","GLOBAL",1)
+    Continue()
+END

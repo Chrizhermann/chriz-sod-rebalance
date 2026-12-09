@@ -4,7 +4,11 @@
 // The coordinates use existing cameo positions or clear searchmap cells near
 // native city/camp placements; see docs/design/wave1/11-early-bg1-companions.md.
 
-INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
 // Remove our prior dispatcher blocks, then write this installation's roster.
 ACTION_FOR_EACH area IN ~BDBALDUR~ ~BD0010~ ~BD0101~ ~BD0110~ ~BD0109~ ~BD0020~ ~BD1000~ ~BD0104~ ~BD0102~ ~BD7100~ ~BD3000~ BEGIN
   LAF csr_ensure_script STR_VAR script = EVAL ~%area%~ END
@@ -14,18 +18,19 @@ ACTION_FOR_EACH area IN ~BDBALDUR~ ~BD0010~ ~BD0101~ ~BD0110~ ~BD0109~ ~BD0020~ 
     END
   BUT_ONLY
 END
-INCLUDE ~chriz-sod-remix/lib/overwrite_2da.tpa~
+INCLUDE ~%csr_root%/lib/overwrite_2da.tpa~
 LAF csr_ensure_bddialog END
-LOAD_TRA ~chriz-sod-remix/languages/english/comp198.tra~
+LOAD_TRA ~%csr_root%/languages/english/comp198.tra~
 MKDIR ~weidu_external/work/chriz-sod-remix/198~
 
-INCLUDE ~chriz-sod-remix/lib/comp198_skie.tpa~
+INCLUDE ~%csr_root%/lib/comp198_skie.tpa~
 OUTER_SET csr198_shift = 0
+OUTER_SET csr198_ch13 = 13
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr198_shift = 200000 END
-INCLUDE ~chriz-sod-remix/lib/comp198_seed.tpa~
-INCLUDE ~chriz-sod-remix/lib/comp198_cameos.tpa~
+INCLUDE ~%csr_root%/lib/comp198_seed.tpa~
+INCLUDE ~%csr_root%/lib/comp198_cameos.tpa~
 
-COPY ~chriz-sod-remix/baf/csrskixp.baf~ ~weidu_external/work/chriz-sod-remix/198/xp.baf~
+COPY ~%csr_root%/baf/csrskixp.baf~ ~weidu_external/work/chriz-sod-remix/198/xp.baf~
   READ_ASCII 0 csr198_xp_script (BUFFER_LENGTH)
 
 // The palace has two campaign-variant city exits. Follow the installed ARE's
@@ -67,6 +72,11 @@ ACTION_DEFINE_ASSOCIATIVE_ARRAY csr198_roster BEGIN
   ~10~, ~SHARTEEL~, ~SHARTE6~, ~sharteel~, ~shar-teel~, ~***~, ~BD1000~, ~515~, ~3685~, ~515~, ~3685~, ~370~, ~3390~, ~1170~, ~1565~ => ~100~
   ~11~, ~TIAX~, ~TIAX6~, ~tiax~, ~***~, ~BDTIAX~, ~BD0104~, ~546~, ~772~, ~580~, ~3685~, ~930~, ~3390~, ~1235~, ~1565~ => ~110~
   ~12~, ~SKIE~, ~SKIE6~, ~skie~, ~***~, ~BDSKIE~, ~BD0102~, ~600~, ~510~, ~710~, ~3685~, ~860~, ~3510~, ~1300~, ~1565~ => ~0~
+  ~13~, ~FALDORN~, ~FALDOR5~, ~faldorn~, ~***~, ~***~, ~***~, ~0~, ~0~, ~510~, ~3450~, ~570~, ~3215~, ~1105~, ~1510~ => ~120~
+  ~14~, ~QUAYLE~, ~QUAYLE6~, ~quayle~, ~***~, ~***~, ~***~, ~0~, ~0~, ~570~, ~3450~, ~630~, ~3215~, ~1105~, ~1565~ => ~130~
+  ~15~, ~ELDOTH~, ~ELDOTH5~, ~eldoth~, ~***~, ~***~, ~***~, ~0~, ~0~, ~750~, ~3450~, ~690~, ~3215~, ~1365~, ~1565~ => ~140~
+  ~16~, ~XZAR~, ~XZAR6~, ~xzar~, ~***~, ~***~, ~***~, ~0~, ~0~, ~810~, ~3450~, ~750~, ~3215~, ~1235~, ~1620~ => ~150~
+  ~17~, ~MONTARON~, ~MONTAR6~, ~montaron~, ~***~, ~***~, ~***~, ~0~, ~0~, ~870~, ~3450~, ~810~, ~3215~, ~1410~, ~1565~ => ~160~
 END
 
 ACTION_PHP_EACH csr198_roster AS csr198_row => csr198_greeting BEGIN
@@ -85,6 +95,7 @@ ACTION_PHP_EACH csr198_roster AS csr198_row => csr198_greeting BEGIN
   OUTER_SPRINT csr198_c2y ~%csr198_row_12%~
   OUTER_SPRINT csr198_c3x ~%csr198_row_13%~
   OUTER_SPRINT csr198_c3y ~%csr198_row_14%~
+  OUTER_SET csr198_carried_only = (~%csr198_area%~ STRING_EQUAL ~***~)
   ACTION_IF ~%csr198_area%~ STRING_EQUAL ~BD0010~ BEGIN
     OUTER_SPRINT csr198_area ~%csr198_palace_area%~
   END
@@ -118,7 +129,7 @@ ACTION_PHP_EACH csr198_roster AS csr198_row => csr198_greeting BEGIN
     END
 
     END
-  ACTION_IF csr198_readable BEGIN
+  ACTION_IF csr198_readable AND NOT csr198_carried_only BEGIN
   // A new fallback has the installed BG1 build and modest donor equipment.
   // These are clone-only edits; never apply them to a saved imported actor.
   COPY_EXISTING ~%csr198_donor%.cre~ ~override/%csr198_code%.cre~
@@ -142,7 +153,7 @@ ACTION_PHP_EACH csr198_roster AS csr198_row => csr198_greeting BEGIN
 
     END
   BUT_ONLY
-  END ELSE BEGIN PRINT ~#198: unreadable companion donor %csr198_donor%; its fallback clone is unavailable.~ END
+  END ELSE ACTION_IF NOT csr198_readable BEGIN PRINT ~#198: unreadable companion donor %csr198_donor%; its fallback clone is unavailable.~ END
   END ELSE BEGIN PRINT ~#198: companion donor %csr198_donor% is absent; imported companions remain supported.~ END
 
   ACTION_DEFINE_ARRAY csr198_candidates BEGIN ~%csr198_actual%~ ~%csr198_canonical%~ ~%csr198_alias%~ ~%csr198_cameo%~ END
@@ -184,9 +195,16 @@ END~
   !Dead("%csr198_dv%")
   !StateCheck("%csr198_dv%",STATE_REALLY_DEAD)~
 
+      OUTER_SPRINT csr198_party_gate ~~
+      ACTION_IF csr198_carried_only BEGIN
+        OUTER_SPRINT csr198_party_gate ~GlobalGT("bd_plot","GLOBAL",0)
+  GlobalLT("Chapter","GLOBAL",%csr198_ch13%)
+  !GlobalGT("ENDOFBG1","GLOBAL",1)~
+      END
       OUTER_SPRINT csr198_party_selection ~%csr198_party_selection%
 IF
   Global("CSR198_%csr198_id%_PICK","GLOBAL",0)
+  %csr198_party_gate%
   InPartyAllowDead("%csr198_dv%")
 THEN
   RESPONSE #100
@@ -195,7 +213,8 @@ THEN
     Continue()
 END
 ~
-      OUTER_SPRINT csr198_saved_selection ~%csr198_saved_selection%
+      ACTION_IF NOT csr198_carried_only BEGIN
+        OUTER_SPRINT csr198_saved_selection ~%csr198_saved_selection%
 IF
   Global("CSR198_%csr198_id%_PICK","GLOBAL",0)
   BeenInParty("%csr198_dv%")
@@ -206,6 +225,7 @@ THEN
     Continue()
 END
 ~
+      END
       OUTER_SPRINT csr198_registration ~%csr198_registration%
 IF
   Global("CSR198_%csr198_id%_PICK","GLOBAL",%csr198_choice%)
@@ -221,7 +241,8 @@ THEN
     Continue()
 END
 ~
-      OUTER_SPRINT csr198_relocation ~%csr198_relocation%
+      ACTION_IF NOT csr198_carried_only BEGIN
+        OUTER_SPRINT csr198_relocation ~%csr198_relocation%
 IF
   Global("CSR198_%csr198_id%_PICK","GLOBAL",%csr198_choice%)
   Global("CSR198_%csr198_id%_PLACED","GLOBAL",0)
@@ -236,6 +257,7 @@ THEN
     Continue()
 END
 ~
+      END
 
       // BDDIALOG is SoD-specific. Leave PDIALOG and BG2 mod routes untouched.
       COPY_EXISTING ~bddialog.2da~ ~override~
@@ -256,7 +278,7 @@ END
           OUTER_SPRINT csr198_camp ~BD3000~
           OUTER_SET csr198_cx = csr198_c3x OUTER_SET csr198_cy = csr198_c3y
         END
-        EXTEND_TOP ~%csr198_camp%.bcs~ ~chriz-sod-remix/baf/csr198cp.baf~ EVALUATE_BUFFER
+        EXTEND_TOP ~%csr198_camp%.bcs~ ~%csr_root%/baf/csr198cp.baf~ EVALUATE_BUFFER
       END
     END
   END
@@ -279,18 +301,20 @@ END~
   END
   // BDBALDUR runs only in SoD. Register carried companions even when their
   // original recruiter site is never visited. Area copies resolve before spawn.
-  EXTEND_TOP ~bdbaldur.bcs~ ~chriz-sod-remix/baf/csr198rg.baf~ EVALUATE_BUFFER
-  EXTEND_TOP ~%csr198_area%.bcs~ ~chriz-sod-remix/baf/csr198pl.baf~ EVALUATE_BUFFER
-  EXTEND_TOP ~%csr198_area%.bcs~ ~chriz-sod-remix/baf/csr198rg.baf~ EVALUATE_BUFFER
+  EXTEND_TOP ~bdbaldur.bcs~ ~%csr_root%/baf/csr198rg.baf~ EVALUATE_BUFFER
+  ACTION_IF NOT csr198_carried_only BEGIN
+    EXTEND_TOP ~%csr198_area%.bcs~ ~%csr_root%/baf/csr198pl.baf~ EVALUATE_BUFFER
+    EXTEND_TOP ~%csr198_area%.bcs~ ~%csr_root%/baf/csr198rg.baf~ EVALUATE_BUFFER
+  END
 
-  COPY ~chriz-sod-remix/baf/csr198np.baf~ ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.baf~
+  COPY ~%csr_root%/baf/csr198np.baf~ ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.baf~
     EVALUATE_BUFFER
   COMPILE ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.baf~
 
   ACTION_IF ~%csr198_key%~ STRING_EQUAL ~SKIE~ BEGIN
     // Adopted BDSKIE must retain #197's stock-potion repair after changing her
     // personal script. Imported SKIE is name-excluded.
-    INCLUDE ~chriz-sod-remix/lib/comp197_potions.tpa~
+    INCLUDE ~%csr_root%/lib/comp197_potions.tpa~
     LAF csr197_install_potion_cleanup STR_VAR target_script = EVAL ~%csr198_code%~ END
   END
 
@@ -305,7 +329,9 @@ END~
     END
     OUTER_SPRINT csr198_join_actions ~SetGlobal("CSR198_JOINED","LOCALS",1)
 SetGlobal("CSR198_%csr198_key%_JOINED","GLOBAL",1)
-SetGlobal("bd_joined","LOCALS",1)
+SetGlobal("CSR198_BOOT","LOCALS",0)
+SetGlobal("CSR198_GO_CAMP","LOCALS",0)
+SetGlobal("bd_joined","LOCALS",0)
 %csr198_join_extra%
 JoinParty()~
     OUTER_SPRINT csr198_join_guard ~~
@@ -319,9 +345,9 @@ Unlock("DOOR03")
 OpenDoor("DOOR03")
 %csr198_join_actions%~ EXIT~~~~~
     END
-    COPY ~chriz-sod-remix/dlg/csr198np.d~ ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.d~
+    COPY ~%csr_root%/dlg/csr198np.d~ ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.d~
       EVALUATE_BUFFER
     COMPILE ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.d~
-      USING ~chriz-sod-remix/languages/english/comp198.tra~
+      USING ~%csr_root%/languages/english/comp198.tra~
   END
 END

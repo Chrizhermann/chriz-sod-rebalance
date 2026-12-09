@@ -1,6 +1,6 @@
 BACKUP ~weidu_external/backup/chriz-sod-remix~
 AUTHOR ~Christopher Hermann (github.com/Chrizhermann/chriz-sod-rebalance)~
-VERSION ~v0.6.17~
+VERSION ~v0.6.18~
 
 ALWAYS
   INCLUDE ~chriz-sod-remix/lib/bdscry_compat.tpa~
@@ -146,6 +146,7 @@ INCLUDE ~chriz-sod-remix/lib/comp110_field.tpa~
 LAF csr110_sharteel_field_rejoin END
 
 INCLUDE ~chriz-sod-remix/lib/comp110_sites.tpa~
+INCLUDE ~chriz-sod-remix/lib/comp110_continuity.tpa~
 
 // ============================================================
 // 115 — Khalid continuity for a carried BG1 party

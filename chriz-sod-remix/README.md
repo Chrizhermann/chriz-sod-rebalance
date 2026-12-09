@@ -4,7 +4,13 @@ WeiDU tail-mod for the Siege of Dragonspear remix/overhaul. Research and design 
 parent repo (`docs/`); every component ships only after explicit sign-off
 (`docs/design/wave1/` carries the DECIDED/OPEN state per component).
 
-Current release: **v0.6.17**. The component overview below describes this version.
+Current release: **v0.6.18**. The component overview below describes this version.
+
+**v0.6.18 — 110, 115, 198, 210, 256 and 258** fix carried BG1/SoD companion
+continuity across all SoD spawns, camps and Bridgefort Spellstone/portal scripts
+(including `BDPFAUG`/`BDTROLL2` guards for Viconia and Dorn), lock `BD2000` exits
+and resting during the post-Siege-Break Boareskyr Bridge assault with an active
+quest journal entry, and guarantee `GameOver` when the collapse timer expires.
 
 **v0.6.17 — every component** writes its decided result, whatever the game files
 hold: edited values, missing dialogue states, occupied script slots and other mods'

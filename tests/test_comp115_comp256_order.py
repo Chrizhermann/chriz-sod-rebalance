@@ -58,6 +58,13 @@ def assert_spawn_controllers(case, source, *, timed=False):
     stage = [(g, a) for g, a in blocks if 'setglobal("csr256_stage","bd2000",2)' in a]
     case.assertEqual(len(stage), 1)
     case.assertIn('global("csr256_stage","bd2000",1)', stage[0][0])
+    for lockdown in ('addareaflag(notravel)', 'addareaflag(norest)',
+                     'setglobal("bd_cant_rest","myarea",1)',
+                     'triggeractivation("tranbd2100",false)',
+                     'triggeractivation("teleport_outside",false)',
+                     'triggeractivation("tranbd2010",false)',
+                     'addjournalentry('):
+        case.assertIn(lockdown, stage[0][1])
     if timed:
         case.assertIn('setglobal("csr256_timer_v2","bd2000",1)', stage[0][1])
     else:
@@ -85,7 +92,12 @@ def assert_victory_routes(case, source):
                 case.assertIn(condition.lower(), guard)
         for action in ('setglobal("csr256_stage","bd2000",3)',
                        'setglobal("bd_plot","global",293)',
+                       'removeareaflag(notravel)',
+                       'removeareaflag(norest)',
                        'setglobal("bd_cant_rest","myarea",0)',
+                       'triggeractivation("tranbd2100",true)',
+                       'triggeractivation("teleport_outside",true)',
+                       'triggeractivation("tranbd2010",true)',
                        'setglobaltimer("bd_npc_banter","global",five_rounds)'):
             case.assertIn(action, actions)
         case.assertEqual(actions.count('addjournalentry('), 1)

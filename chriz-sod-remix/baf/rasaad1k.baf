@@ -26,7 +26,9 @@ END
 
 IF
   Global("bd_rasaad_spawn","bd7000",0)
-  InPartyAllowDead("rasaad")  // ~Rasaad~
+  OR(2)
+    InPartyAllowDead("rasaad")  // ~Rasaad~
+    Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("bd_rasaad_spawn","bd7000",1)
@@ -48,6 +50,8 @@ IF
   Global("bd_rasaad_spawn","bd7000",0)
   !StateCheck("Rasaad",STATE_REALLY_DEAD)  // ~Rasaad~
   BeenInParty("rasaad")
+  !InPartyAllowDead("rasaad")  // ~Rasaad~
+  !Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("bd_rasaad_spawn","bd7000",1)
@@ -75,6 +79,8 @@ IF
   Global("bd_rasaad_spawn","bd7000",0)
   !StateCheck("Rasaad",STATE_REALLY_DEAD)  // ~Rasaad~
   !BeenInParty("rasaad")
+  !InPartyAllowDead("rasaad")  // ~Rasaad~
+  !Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("bd_rasaad_spawn","bd7000",1)

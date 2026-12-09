@@ -7,3 +7,4 @@ __pycache__/
 
 # Disposable installer migration fixtures and local audit output.
 .overwrite-*
+/dist/

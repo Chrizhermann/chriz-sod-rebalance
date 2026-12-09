@@ -1,17 +1,62 @@
 IF
-  Global("bd_khal_spawn","bd2000",0)
-  InPartyAllowDead("khalid")
+  Global("bd_dorn_spawn","bd2000",0)
+  OR(2)
+    InPartyAllowDead("dorn")
+    Global("CSR_SOD_MET_DORN","GLOBAL",1)
 THEN
   RESPONSE #100
-    SetGlobal("bd_khal_spawn","bd2000",1)
+    SetGlobal("bd_dorn_spawn","bd2000",1)
     Continue()
 END
 
 IF
   Global("bd_dorn_spawn","bd2000",0)
-  InPartyAllowDead("dorn")
+  GlobalLT("Chapter","GLOBAL",13)
+  !StateCheck("Dorn",STATE_REALLY_DEAD)
+  BeenInParty("dorn")
+  !InPartyAllowDead("dorn")
+  !Global("CSR_SOD_MET_DORN","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("bd_dorn_spawn","bd2000",1)
+    MoveGlobal("bd2000","dorn",[1545.3215])
+    ApplySpellRES("bdresurr","dorn")
+    SmallWait(1)
+    ActionOverride("dorn",Face(E))
+    ApplySpellRES("bdrejuve","dorn")
+    ChangeEnemyAlly("dorn",NEUTRAL)
+    ChangeSpecifics("dorn",NEUTRALS)
+    ActionOverride("dorn",SetGlobal("bd_joined","locals",0))
+    ActionOverride("dorn",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("dorn",SetGlobal("bd_retreat","locals",1))
+    ActionOverride("dorn",ChangeAIScript("bddorn",OVERRIDE))
+    ActionOverride("dorn",ChangeAIScript("",CLASS))
+    ActionOverride("dorn",ChangeAIScript("bdshout",RACE))
+    ActionOverride("dorn",ChangeAIScript("bdpal01",GENERAL))
+    ActionOverride("dorn",ChangeAIScript("",DEFAULT))
+    ActionOverride("dorn",SetDialogue("bddorn"))
+    ActionOverride("dorn_chest",TakeCreatureItems("dorn",ALL))
+    Continue()
+END
+
+IF
+  Global("bd_dorn_spawn","bd2000",0)
+  GlobalLT("Chapter","GLOBAL",13)
+  !StateCheck("Dorn",STATE_REALLY_DEAD)
+  !BeenInParty("dorn")
+  !InPartyAllowDead("dorn")
+  !Global("CSR_SOD_MET_DORN","GLOBAL",1)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_dorn_spawn","bd2000",1)
+    CreateCreature("dorn7",[1545.3215],E)
+    ActionOverride("dorn",MakeGlobalOverride())
+    ChangeSpecifics("dorn",NEUTRALS)
+    ActionOverride("dorn",ChangeAIScript("bddorn",OVERRIDE))
+    ActionOverride("dorn",ChangeAIScript("",CLASS))
+    ActionOverride("dorn",ChangeAIScript("bdshout",RACE))
+    ActionOverride("dorn",ChangeAIScript("bdpal01",GENERAL))
+    ActionOverride("dorn",ChangeAIScript("",DEFAULT))
+    ActionOverride("dorn_chest",TakeCreatureItems("dorn",ALL))
     Continue()
 END

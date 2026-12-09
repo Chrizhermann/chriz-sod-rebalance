@@ -1,8 +1,61 @@
 IF
-  Global("BD_SPAWN_RASAAD","BD0111",0)
-  InPartyAllowDead("rasaad")
+  Global("BD_SPAWN_RASAAD","bd0111",0)
+  OR(2)
+    InPartyAllowDead("RASAAD")
+    Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
 THEN
   RESPONSE #100
+    SetGlobal("BD_SPAWN_RASAAD","bd0111",1)
+    Continue()
+END
+
+IF
+  Global("BD_SPAWN_RASAAD","BD0111",0)
+  Global("Chapter","GLOBAL",7)
+  !StateCheck("Rasaad",STATE_REALLY_DEAD)
+  BeenInParty("RASAAD")
+  !InPartyAllowDead("RASAAD")
+  !Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+THEN
+  RESPONSE #100
+    MoveGlobal("BD0111","RASAAD",[928.466])
+    ApplySpellRES("bdresurr","RASAAD")
+    SmallWait(1)
+    ActionOverride("RASAAD",Face(SSE))
+    ApplySpellRES("bdrejuve","RASAAD")
+    ChangeEnemyAlly("RASAAD",NEUTRAL)
+    ChangeSpecifics("RASAAD",ALLIES)
+    ActionOverride("RASAAD",SetGlobal("bd_joined","locals",0))
+    ActionOverride("RASAAD",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("RASAAD",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("RASAAD",ChangeAIScript("bdrasaad",OVERRIDE))
+    ActionOverride("RASAAD",ChangeAIScript("DEFAULT",CLASS))
+    ActionOverride("RASAAD",ChangeAIScript("",RACE))
+    ActionOverride("RASAAD",ChangeAIScript("",GENERAL))
+    ActionOverride("RASAAD",ChangeAIScript("",DEFAULT))
+    ActionOverride("RASAAD",SetDialogue("bdrasaad"))
     SetGlobal("BD_SPAWN_RASAAD","BD0111",1)
+    Continue()
+END
+
+IF
+  Global("BD_SPAWN_RASAAD","bd0111",0)
+  Global("Chapter","GLOBAL",7)
+  !StateCheck("Rasaad",STATE_REALLY_DEAD)
+  !BeenInParty("RASAAD")
+  !InPartyAllowDead("RASAAD")
+  !Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+THEN
+  RESPONSE #100
+    CreateCreature("rasaad7",[928.466],SEE)
+    ActionOverride("rasaad",MakeGlobalOverride())
+    SetGlobal("SPRITE_IS_DEADRASAAD","GLOBAL",0)
+    ChangeSpecifics("RASAAD",ALLIES)
+    ActionOverride("RASAAD",ChangeAIScript("bdrasaad",OVERRIDE))
+    ActionOverride("RASAAD",ChangeAIScript("DEFAULT",CLASS))
+    ActionOverride("RASAAD",ChangeAIScript("",RACE))
+    ActionOverride("RASAAD",ChangeAIScript("",GENERAL))
+    ActionOverride("RASAAD",ChangeAIScript("",DEFAULT))
+    SetGlobal("BD_SPAWN_RASAAD","bd0111",1)
     Continue()
 END

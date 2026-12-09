@@ -102,7 +102,7 @@ class PublicBridgeInstallerTests(unittest.TestCase):
         """
         path = self.game/'chriz-sod-remix/lib/comp256.tpa'
         original = path.read_text()
-        legacy, includes = re.subn(r'^INCLUDE ~chriz-sod-remix/lib/comp256_timer\.tpa~\s*$',
+        legacy, includes = re.subn(r'^INCLUDE ~(?:chriz-sod-remix|%csr_root%)/lib/comp256_timer\.tpa~\s*$',
                                   '', original, flags=re.M)
         legacy, calls = re.subn(r'LAF csr256_timer_(?:preflight|install)\b.*?\bEND',
                                '', legacy, flags=re.S)
