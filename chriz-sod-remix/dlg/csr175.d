@@ -9,12 +9,13 @@ END
 IF ~~ THEN BEGIN 2
   SAY @18015
   IF ~~ THEN DO ~SetGlobal("CSR_KORL_RET","GLOBAL",2)
-AddXPObject(Player1,22000)
-AddXPObject(Player2,22000)
-AddXPObject(Player3,22000)
-AddXPObject(Player4,22000)
-AddXPObject(Player5,22000)
-AddXPObject(Player6,22000)
+ApplySpellRES("csrxp175",Player1)
+ApplySpellRES("csrxp175",Player2)
+ApplySpellRES("csrxp175",Player3)
+ApplySpellRES("csrxp175",Player4)
+ApplySpellRES("csrxp175",Player5)
+ApplySpellRES("csrxp175",Player6)
+DisplayStringNoName(Player1,@18037)
 DestroySelf()~ EXIT
 END
 END

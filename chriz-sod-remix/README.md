@@ -4,7 +4,16 @@ WeiDU tail-mod for the Siege of Dragonspear remix/overhaul. Research and design 
 parent repo (`docs/`); every component ships only after explicit sign-off
 (`docs/design/wave1/` carries the DECIDED/OPEN state per component).
 
-Current release: **v0.6.18**. The component overview below describes this version.
+Current release: **v0.6.19**. The component overview below describes this version.
+
+**v0.6.19 — 140, 145, 150, 160, 170, 175–177, 180, 198, 215, 220, 225, 260/265,
+270, 292–294 and 910** deliver a true direct start in `BD0103` (zero `BD0120`
+dungeon load, zero transition sound spam), move Korlasz's jailbreak to after the
+War Council with clearer palace guidance, consolidate XP awards silently via
+`op104`, fix Branwen on direct SoD starts and `#294` on direct SoA starts, and
+rework `#910` into a pre-SoD 3-choice in-game modal (Play SoD / Skip Keep XP /
+Skip +250,000 XP with Challenge Mode flags `CSR_SOD_SKIPPED` and
+`CSR_SOD_SKIP_XP_BOOST`).
 
 **v0.6.18 — 110, 115, 198, 210, 256 and 258** fix carried BG1/SoD companion
 continuity across all SoD spawns, camps and Bridgefort Spellstone/portal scripts

@@ -1,11 +1,17 @@
 // chriz-sod-remix component 150 — BD0103 arrival block (EXTEND_TOP).
 // Strangle-by-flag (docs/research/11a §3A): pre-set the vanilla once-flags
 // that gate every assassination block, so none of them ever fires. Runs on
-// the first script pass after the party lands (bd_plot=50 from bdcut00z);
-// Continue() so the K#/mod bootstrap blocks still run in the same pass.
+// the first script pass after the party lands; Continue() so #140/#160 and
+// K#/mod bootstrap blocks run cleanly in the same pass.
 IF
   GlobalLT("BD_PLOT","GLOBAL",51)
   Global("CSR_ARRIVE","GLOBAL",0)
+  !Global("CSR140_GEAR_STAGE","BD0103",1)
+  !Global("CSR140_GEAR_STAGE","BD0103",2)
+  !Global("CSR140_GEAR_STAGE","BD0103",3)
+  OR(2)
+    !Global("ENDOFBG1","GLOBAL",0)
+    !Global("SOD_fromimport","global",0)
 THEN
   RESPONSE #100
     SetGlobal("CSR_ARRIVE","GLOBAL",1)
@@ -29,21 +35,33 @@ THEN
     SetGlobal("BD_ORIGINAL_ASSASSIN_INTRO","BD0100",1)
     // selects the Liia-first council variants V3/V4 (11a §2)
     SetGlobal("BD_HELPED_KILL_ASSASSINS","GLOBAL",1)
-    // Treasury Note + impounded-gold journal, moved here from the night
-    // block — the only pointer to the confiscated gold, and the basement
-    // errand it creates walks the player toward the jailbreak (11b (d)7)
+    // Treasury Note + impounded-gold journal + clear opening palace breadcrumb
     GiveItemCreate("bdscrl04",Player1,0,0,0)
     AddJournalEntry(%csr150_treasury_journal%,QUEST)
-    // the bedtime servant (role a: "retire for the night?" — dlg/csrserv.d)
+    AddJournalEntry(%csr150_celeb_journal%,QUEST)
+    // the bedtime servant (role a: guides to celebration / offers rest — dlg/csrserv.d)
     CreateCreature("csrserv",[666.587],S)
-    // Close the dungeon-exit cutscene. BDCUT00Z never calls EndCutSceneMode —
-    // in vanilla the palace-night block's Imoen dialog ended cutscene mode
-    // (cookbook #6), and this component defers that block behind CSR_BEDTIME.
-    // Safe here: BDCUT00Z's action list (gold impound, SAFEHOUSE, all six
-    // LeaveAreaLUA) has fully executed by the first BD0103 pass — Player1's
-    // move is its last action. No-op when arriving outside a cutscene.
-    FadeFromColor([30.0],0)
+    Continue()
+END
+
+// Smooth fade-in and cutscene release once direct-start fresh gear (if any)
+// is complete. When arriving outside a fresh-start gear pass, fires immediately
+// on Pass 1.
+IF
+  Global("CSR_ARRIVE","GLOBAL",1)
+  Global("CSR_ARRIVE_FADE","BD0103",0)
+  !Global("CSR140_GEAR_STAGE","BD0103",1)
+  !Global("CSR140_GEAR_STAGE","BD0103",2)
+  !Global("CSR140_GEAR_STAGE","BD0103",3)
+  OR(2)
+    !Global("ENDOFBG1","GLOBAL",0)
+    !Global("SOD_fromimport","global",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_ARRIVE_FADE","BD0103",1)
+    SetCutSceneLite(FALSE)
     EndCutSceneMode()
+    FadeFromColor([15.0],0)
     Continue()
 END
 

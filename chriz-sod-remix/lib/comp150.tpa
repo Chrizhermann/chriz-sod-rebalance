@@ -8,6 +8,7 @@ OUTER_SET csr150_treasury_journal = 67494 + csr150_tlk_shift
 OUTER_SET csr150_council_info = 56387 + csr150_tlk_shift
 OUTER_SET csr150_campaign_quest = 59617 + csr150_tlk_shift
 OUTER_SET csr150_quest_root = 66700 + csr150_tlk_shift
+OUTER_SET csr150_celeb_journal = RESOLVE_STR_REF(@15011)
 
 ACTION_FOR_EACH script IN ~bd0103~ ~bd0100~ ~bd0102~ BEGIN
   LAF csr_ensure_script STR_VAR script END
@@ -19,7 +20,7 @@ COPY_EXISTING ~bd0103.bcs~ ~override~
     LPF csr_replace_script_blocks INT_VAR in_place = 1
       STR_VAR pattern = ~TextScreen("DPALACE")\|Global("CSR_BEDTIME","GLOBAL",1)~ replacement = EVAL ~%night%~ END
     LPF csr_replace_script_blocks
-      STR_VAR pattern = ~"CSR_ARRIVE"\|"CSR_SERV_RESPAWN"~ replacement = EVAL ~%arrival%~ END
+      STR_VAR pattern = ~"CSR_ARRIVE"\|"CSR_ARRIVE_FADE"\|"CSR_SERV_RESPAWN"~ replacement = EVAL ~%arrival%~ END
   END
 BUT_ONLY
 COPY_EXISTING ~bd0100.bcs~ ~override~
@@ -68,6 +69,7 @@ function buildQuestsTable()
   looseEntries = looseEntries or {}
   subGroups = subGroups or {}
   if not findQuest(%csr150_quest_root%) then createQuest(%csr150_quest_root%) end
+  createEntry(%csr150_quest_root%, -1, %csr150_celeb_journal%, {}, 277)
   createEntry(%csr150_quest_root%, -1, %csr_jdone%, {}, 277)
 end
 -- CSR150 registration end

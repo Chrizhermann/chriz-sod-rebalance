@@ -16,6 +16,17 @@
 // higher-difficulty sharpening comes from SCS AI + the Insane damage doubling, with
 // a strength bump TBD (design pending).
 
+// Mirror BD0102's stairs-top hint (CSR_JB_HINT=1) into BD0116's local breakout flag
+// so the jailbreak crew stages immediately on descending without cross-area SetGlobal.
+IF
+  Global("CSR_JB_HINT","GLOBAL",1)
+  Global("BD_KORLAS_FREED","BD0116",0)
+THEN
+  RESPONSE #100
+    SetGlobal("BD_KORLAS_FREED","BD0116",1)
+    Continue()
+END
+
 // crew core - spawns NEUTRAL (EA baked into the csr*.cre), synced via csrkfin.
 // Back line (Porios) near the cell/Korlasz; front line (Hasska, Vhast) forward.
 IF

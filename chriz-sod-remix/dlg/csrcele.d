@@ -47,6 +47,7 @@ END
 IF ~~ THEN BEGIN closing
   SAY @18000
   IF ~~ THEN REPLY @18004 DO ~SetGlobal("CSR_CELEB_QUEST","GLOBAL",1)
+EraseJournalEntry(%csr180_celeb_open%)
 AddJournalEntry(@18001,QUEST)
 GiveItemCreate("csrpam",Player1,0,0,0)
 EndCutSceneMode()

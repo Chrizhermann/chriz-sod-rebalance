@@ -29,6 +29,7 @@ THEN
 END
 
 IF
+  Global("BD_KORLAS_FREED","BD0116",1)
   AreaCheck("BD0116")
   NumTimesTalkedTo(0)
   See([PC])

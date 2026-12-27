@@ -189,11 +189,24 @@ END~
     END
     ACTION_IF NOT (~%csr198_dv%~ STRING_EQUAL ~***~) AND NOT csr198_duplicate BEGIN
       OUTER_SET csr198_choice = csr198_index + 1
-      OUTER_SPRINT csr198_fresh_guards ~%csr198_fresh_guards%
+      ACTION_IF ~%csr198_key%~ STRING_EQUAL ~BRANWEN~ BEGIN
+        // On a BG1 import (NEWGAME_SOD=0), respect if Branwen was never freed
+        // from petrification; on a fresh SoD start (NEWGAME_SOD=1), EET's
+        // initial statue flag is not a player choice so she spawns normally.
+        OUTER_SPRINT csr198_fresh_guards ~%csr198_fresh_guards%
+  !InPartyAllowDead("%csr198_dv%")
+  !BeenInParty("%csr198_dv%")
+  !Dead("%csr198_dv%")
+  OR(2)
+    Global("NEWGAME_SOD","GLOBAL",1)
+    !StateCheck("%csr198_dv%",STATE_REALLY_DEAD)~
+      END ELSE BEGIN
+        OUTER_SPRINT csr198_fresh_guards ~%csr198_fresh_guards%
   !InPartyAllowDead("%csr198_dv%")
   !BeenInParty("%csr198_dv%")
   !Dead("%csr198_dv%")
   !StateCheck("%csr198_dv%",STATE_REALLY_DEAD)~
+      END
 
       OUTER_SPRINT csr198_party_gate ~~
       ACTION_IF csr198_carried_only BEGIN
@@ -253,6 +266,8 @@ IF
 THEN
   RESPONSE #100
     SetGlobal("CSR198_%csr198_id%_PLACED","GLOBAL",1)
+    ActionOverride("%csr198_dv%",SetGlobal("K#PartySoD","LOCALS",1))
+    ActionOverride("%csr198_dv%",ChangeAIScript("%csr198_code%",OVERRIDE))
     MoveGlobal("%csr198_area%","%csr198_dv%",[%csr198_x%.%csr198_y%])
     Continue()
 END
