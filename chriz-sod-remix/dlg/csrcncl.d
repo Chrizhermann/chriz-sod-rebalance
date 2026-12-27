@@ -52,6 +52,7 @@ ALTER_TRANS BDBELT BEGIN 40 END BEGIN 2 END BEGIN TRIGGER ~False()~ END
 // SoD or EET while the rest of the action remains verbatim.
 ALTER_TRANS BDBELT BEGIN 41 END BEGIN 0 END BEGIN
   ACTION ~SetGlobal("bd_plot_003","bd0102",2)
+SetGlobal("CSR_COUNCIL_DONE","GLOBAL",1)
 AddJournalEntry(%csr150_council_info%,INFO)
 AddJournalEntry(%csr150_campaign_quest%,QUEST)
 AddJournalEntry(@15010,QUEST_DONE)

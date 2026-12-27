@@ -62,7 +62,7 @@ STAGING_STAGE = '''    JumpToPoint([905.1615])
 STAGING = (STAGING_KEPT_HEAD + STAGING_REMOVED
            + '    SetGlobal("bd_npc_camp_chapter","global",0)\n'
            + STAGING_STAGE + '    SetCutSceneBreakable(TRUE)\nEND\n\n')
-EXPECTED_STAGING = 'IF\n  True()\nTHEN\n  RESPONSE #100\n    CutSceneId(Player1)\n    SetGlobal("bd_npc_camp_chapter","global",1)\n    SetGlobal("chapter","global",7)\n    SetGlobal("DREAM","GLOBAL",7)\n    SetGlobal("BD_TURNOFF_GEARSCRIPT","BD0120",1)\n    SetGlobal("sprite_is_deadsafana","GLOBAL",0)\n    SetGlobal("sprite_is_deaddynaheir","GLOBAL",0)\n    SetGlobal("sprite_is_deadminsc","GLOBAL",0)\n    SetGlobal("sprite_is_deadrasaad","GLOBAL",0)\n    ApplySpellRES("bdrejuve",Player1)\n    ApplySpellRES("bdrejuve",Player2)\n    ApplySpellRES("bdrejuve",Player3)\n    ApplySpellRES("bdrejuve",Player4)\n    ApplySpellRES("bdrejuve",Player5)\n    ApplySpellRES("bdrejuve",Player6)\n    ChangeAIScript("bdplayer",OVERRIDE)\n    UndoExplore()\n    SetGlobal("BD_KORLASZ_SURRENDER","GLOBAL",1)\n    AddJournalEntry(56379,QUEST)\n    AddJournalEntry(59573,QUEST_DONE)\n    AddJournalEntry(69028,QUEST_DONE)\n    SetGlobal("bd_plot","global",50)\n    EndCutSceneMode()\nEND\n'
+EXPECTED_STAGING = 'IF\n  True()\nTHEN\n  RESPONSE #100\n    CutSceneId(Player1)\n    SetGlobal("bd_npc_camp_chapter","global",1)\n    SetGlobal("chapter","global",7)\n    SetGlobal("DREAM","GLOBAL",7)\n    SetGlobal("BD_TURNOFF_GEARSCRIPT","BD0120",1)\n    SetGlobal("sprite_is_deadsafana","GLOBAL",0)\n    SetGlobal("sprite_is_deaddynaheir","GLOBAL",0)\n    SetGlobal("sprite_is_deadminsc","GLOBAL",0)\n    SetGlobal("sprite_is_deadrasaad","GLOBAL",0)\n    ChangeAIScript("bdplayer",OVERRIDE)\n    UndoExplore()\n    SetGlobal("BD_KORLASZ_SURRENDER","GLOBAL",1)\n    SetGlobal("bd_plot","global",50)\n    EndCutSceneMode()\nEND\n'
 
 
 
@@ -134,26 +134,43 @@ class Component140InstallerTests(unittest.TestCase):
             "action": '''1 ActionOverride(O:Actor*,A:Action*)
 7 CreateCreature(S:NewObject*,P:Location*,I:Face*DIR)
 48 JumpToPoint(P:Target*)
+60 ChangeAIScript(S:Script*,I:ScriptLevel*ASCRLEV)
+64 UndoExplore()
+82 CreateItem(S:ResRef*,I:Usage1*,I:Usage2*,I:Usage3*)
 84 Face(I:Direction*DIR)
+110 LeaveAreaLUA(S:Area*,S:Parchment*,P:Point*,I:Face*DIR)
+111 DestroySelf()
 115 SetGlobalTimer(S:Name*,S:Area*,I:Time*GTimes)
 120 StartCutSceneEx(S:CutScene*,I:evaluateConditions*BOOLEAN)
-64 UndoExplore()
 127 CutSceneId(O:Object*)
-60 ChangeAIScript(S:Script*,I:ScriptLevel*ASCRLEV)
+134 GiveItemCreate(S:ResRef*,O:Object*,I:Usage1*,I:Usage2*,I:Usage3*)
 146 Polymorph(I:AnimationType*Animate)
 160 ApplySpellRES(S:RES*,O:Target)
+169 DestroyItem(S:ResRef*)
 173 AddJournalEntry(I:Entry*,I:Type*JourType)
+191 LeaveAreaLUAPanic(S:Area*,S:Parchment*,P:Point*,I:Face*DIR)
+203 FadeFromColor(P:Point*,I:Blue*)
+211 MultiPlayerSync()
+219 DestroyAllEquipment()
+225 SetDialogue(S:DialogFile*)
+243 GiveGoldForce(I:Amount*)
+259 AddXPObject(O:Object*,I:XP*)
 264 CopyGroundPilesTo(S:ResRef*,P:Location*)
+318 ReallyForceSpellDeadRES(S:RES*,O:Target)
+338 SetCutSceneLite(I:BOOL*BOOLEAN)
 352 SetAreaScript(S:Script*,I:ScriptSlot*ASCRLEV)
 387 SetCutSceneBreakable(I:Breakable*BOOLEAN)
+434 TakeObjectGoldGlobal(S:Name*,S:Area*,O:Object*)
 ''',
             "trigger": '''0x4030 False()
 0x4035 GlobalLT(S:Name*,S:Area*,I:Value*)
+0x4089 OR(I:OrCount*)
 0x40CB InMyArea(O:Object*)
+0x40D3 InPartyAllowDead(O:Object*)
 ''',
             "object": "22 Player2\n23 Player3\n24 Player4\n25 Player5\n26 Player6\n",
-            "dir": "6 NW\n10 NE\n12 E\n", "animate": "0x6110 FIGHTER_FEMALE_HUMAN\n",
-            "jourtype": "1 QUEST\n2 QUEST_DONE\n", "ascrlev": "4 OVERRIDE\n",
+            "dir": "6 NW\n8 N\n10 NE\n12 E\n14 SE\n", "animate": "0x6110 FIGHTER_FEMALE_HUMAN\n",
+            "jourtype": "1 QUEST\n2 QUEST_DONE\n", "ascrlev": "0 OVERRIDE\n1 CLASS\n",
             "gtimes": "10 TWO_MINUTES\n",
         }
         for name, definitions in extra_ids.items():
@@ -167,7 +184,7 @@ class Component140InstallerTests(unittest.TestCase):
         mod = self.game / "chriz-sod-remix"
         (mod / "lib").mkdir(parents=True)
         (mod / "baf").mkdir()
-        for library in ("comp140.tpa", "gtimes_compat.tpa", "overwrite.tpa"):
+        for library in ("comp140.tpa", "gtimes_compat.tpa", "overwrite.tpa", "overwrite_2da.tpa"):
             shutil.copy2(ROOT / "chriz-sod-remix/lib" / library, mod / "lib" / library)
         for source in ("exit0120.baf", "blk0120.baf", "csr140in.baf"):
             shutil.copy2(ROOT / "chriz-sod-remix/baf" / source, mod / "baf" / source)
@@ -263,6 +280,92 @@ INCLUDE ~chriz-sod-remix/lib/comp140.tpa~
         result = self.run_weidu('second.tp2', '--force-install-list', '140')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(tuple((self.override / name).read_bytes() for name in ('bdintro.bcs', 'bd0120.bcs', 'bdsodtrn.bcs')), first)
+
+    def test_direct_bd0103_start_patches_2das_and_migrates_gear_and_rewires(self):
+        with (self.override / "action.ids").open("a", encoding="ascii") as h:
+            h.write(
+                "21 LeaveParty()\n"
+                "171 GiveItem(S:Object*,O:Target*)\n"
+                "179 ApplySpell(O:Target,I:Spell*Spell)\n"
+                "181 ReallyForceSpellRES(S:RES*,O:Target)\n"
+                "204 TakePartyItemNum(S:ResRef*,I:Num*)\n"
+                "247 SetToken(S:Token*,I:STRREF*)\n"
+                "251 HideAreaOnMap(S:Area*)\n"
+                "292 DisplayStringHeadOwner(S:Item*,I:StrRef*)\n"
+                "319 AddSpecialAbility(S:ResRef*)\n"
+                "344 TakeItemListPartyNum(S:ResRef*,I:Num*)\n"
+                "374 RemoveWorldmapAreaFlag(S:Area*,I:Type*WMPFLAG)\n"
+                "379 TakeCreatureItems(O:Object*,I:Type*TAKEITM)\n"
+            )
+        (self.override / "takeitm.ids").write_text("IDS V1.0\n0 ALL\n1 BACKPACK\n", encoding="ascii")
+        with (self.override / "trigger.ids").open("a", encoding="ascii") as h:
+            h.write("0x401C Alignment(O:Object*,I:Alignment*Align)\n")
+        (self.override / "align.ids").write_text(
+            "IDS V1.0\n0x11 LAWFUL_GOOD\n0x21 NEUTRAL_GOOD\n0x31 CHAOTIC_GOOD\n"
+            "0x02 MASK_GENEUTRAL\n0x13 LAWFUL_EVIL\n0x23 NEUTRAL_EVIL\n0x33 CHAOTIC_EVIL\n",
+            encoding="ascii",
+        )
+        (self.override / "wmpflag.ids").write_text("IDS V1.0\n4 ENABLED\n", encoding="ascii")
+        (self.override / "sodstrta.2da").write_text(
+            "2DA V1.0\n0\n              VALUE\nSTART_AREA    BD0120\nSTART_XP      64000\n",
+            encoding="ascii",
+        )
+        (self.override / "sodstpos.2da").write_text(
+            "2DA V1.0\n0\n          1     2     3     4     5     6\n"
+            "START_XPOS 760  760   760   760   760   760\n"
+            "START_YPOS 1695 1695  1695  1695  1695  1695\n",
+            encoding="ascii",
+        )
+        (self.override / "eet.flag").write_text("synthetic eet", encoding="ascii")
+        extra_intro = INTRO + (
+            'IF\n  Global("SOD_fromimport","global",1)\n  InPartyAllowDead("C0Sirene")\n'
+            '  Global("C0SireneImport","GLOBAL",0)\nTHEN\n  RESPONSE #100\n'
+            '    SetGlobal("C0SireneImport","GLOBAL",1)\n'
+            '    ActionOverride("C0Sirene",SetDialogue("C02SIREN"))\nEND\n'
+        )
+        (self.game / "fixture/bd0120.baf").write_text(
+            AREA_SCRIPT +
+            'IF\n  Global("BD_Weapon","BD0120",0)\n  Global("BD_TURNOFF_GEARSCRIPT","BD0120",0)\n'
+            '  Global("SOD_fromimport","global",0)\nTHEN\n  RESPONSE #100\n'
+            '    SetGlobal("BD_Weapon","BD0120",1)\n    GiveItemCreate("SW1H04",Player1,0,0,0)\nEND\n'
+            'IF\n  Global("cd_fall_of_sarevok","GLOBAL",0)\nTHEN\n  RESPONSE #100\n'
+            '    SetGlobal("cd_fall_of_sarevok","GLOBAL",1)\nEND\n',
+            encoding="ascii",
+        )
+        self.fixture(extra_intro)
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("WARNING", (result.stdout + result.stderr).upper())
+        strta = (self.override / "sodstrta.2da").read_text(encoding="ascii")
+        self.assertIn("BD0103", strta)
+        self.assertIn("64000", strta)
+        stpos = (self.override / "sodstpos.2da").read_text(encoding="ascii")
+        self.assertIn("215", stpos)
+        self.assertIn("396", stpos)
+        self.assertNotIn("1695", stpos)
+        out = Path(self.game) / "dec140"
+        out.mkdir()
+        res = self.run_weidu(str(self.override / "bd0103.bcs"), "--out", str(out))
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        bd0103 = (out / "bd0103.baf").read_text(encoding="utf-8")
+        for token in (
+            'SetGlobal("NEWGAME_SOD","GLOBAL",1)',
+            'SetGlobal("BD_TAKEN_GOLD","GLOBAL",30000)',
+            'GiveItemCreate("BDKEYR",Player1,0,0,0)',
+            'SetGlobal("CSR140_GEAR_STAGE","BD0103",1)',
+            'GiveItemCreate("SW1H04",Player1,0,0,0)',
+            'SetGlobal("cd_fall_of_sarevok","GLOBAL",1)',
+            'ActionOverride("C0Sirene",SetDialogue("C02SIREN"))',
+        ):
+            self.assertIn(token, bd0103)
+        self.assertNotIn("bdrejuve", bd0103.lower())
+        first_0103 = (self.override / "bd0103.bcs").read_bytes()
+        (self.game / "second.tp2").write_text(
+            (self.game / "patch.tp2").read_text().replace("patch-backup", "second-backup")
+        )
+        res2 = self.run_weidu("second.tp2", "--force-install-list", "140")
+        self.assertEqual(res2.returncode, 0, res2.stdout + res2.stderr)
+        self.assertEqual((self.override / "bd0103.bcs").read_bytes(), first_0103)
 
 
 

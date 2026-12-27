@@ -41,7 +41,9 @@ class PrologueGame(SyntheticDialogGame):
         super().__init__(_dialog_source())
         override = self.root / "override"
         with (override / "action.ids").open("a") as handle:
-            handle.write("111 DestroySelf()\n259 AddXPObject(O:Object*,I:XP*)\n"
+            handle.write("111 DestroySelf()\n160 ApplySpellRES(S:RES*,O:Target)\n"
+                         "259 AddXPObject(O:Object*,I:XP*)\n"
+                         "262 DisplayStringNoName(O:Object*,I:StrRef*)\n"
                          "64 AddexperienceParty(I:XP*)\n")
         (override / "object.ids").write_text(
             "IDS V1.0\n1 Myself\n" +
@@ -88,7 +90,7 @@ class PrologueXPInstallerTests(unittest.TestCase):
     def assert_unrelated_preserved(self, game):
         after = game.resources()
         for name, data in game.before.items():
-            if name != "csrcele.dlg":
+            if name not in ("csrcele.dlg", "csrxp175.spl"):
                 self.assertEqual(after[name], data, name)
         for path, data in game.protected.items():
             if not path.endswith("dialog.tlk"):
@@ -96,6 +98,16 @@ class PrologueXPInstallerTests(unittest.TestCase):
         source = game.decompile("csrcele")
         self.assertIn('SetGlobal("FOREIGN_QUEST","GLOBAL",1)', source)
         self.assertIn('AddexperienceParty(24000)', source)
+
+    def assert_silent_xp_spell(self, data, expected_xp):
+        self.assertEqual(data[:8], b"SPL V1  ")
+        ab_off, ab_cnt, fx_off = struct.unpack_from("<IHI", data, 0x64)
+        self.assertEqual(ab_cnt, 1)
+        fx_cnt, = struct.unpack_from("<H", data, ab_off + 0x1E)
+        self.assertEqual(fx_cnt, 1)
+        opcode, target, power, param1, param2, timing, resist = struct.unpack_from("<HBBiiBB", data, fx_off)
+        self.assertEqual((opcode, target, power, param1, param2, timing, resist),
+                         (104, 2, 0, expected_xp, 0, 1, 0))
 
     def assert_success(self, result, game):
         output = game.transcript(result)
@@ -105,12 +117,15 @@ class PrologueXPInstallerTests(unittest.TestCase):
 
     def assert_reward(self, game):
         self.assert_success(game.install(), game)
+        self.assert_silent_xp_spell(game.resources()["csrxp175.spl"], 22000)
         source = game.decompile("csrcele")
-        self.assertEqual(re.findall(r"AddXPObject\(Player([1-6]),(\d+)\)", source),
-                         [(str(slot), "22000") for slot in range(1, 7)])
+        self.assertEqual(re.findall(r'ApplySpellRES\("csrxp175",Player([1-6])\)', source, re.I),
+                         [str(slot) for slot in range(1, 7)])
+        self.assertEqual(source.count("DisplayStringNoName(Player1,"), 1)
+        self.assertNotIn("AddXPObject(", source)
         self.assertIn('Global("CSR_KORL_RET","GLOBAL",1)', source)
         self.assertNotIn('Global("CSR_KORL_RET","GLOBAL",0)', source)
-        self.assertLess(source.index('AddXPObject(Player6,22000)'), source.index('DestroySelf()'))
+        self.assertLess(source.index('ApplySpellRES("csrxp175",Player6)'), source.index('DestroySelf()'))
         self.assert_unrelated_preserved(game)
 
     def test_original_award_is_normalized(self):
@@ -157,9 +172,11 @@ class PrologueXPInstallerTests(unittest.TestCase):
                          'BEGIN ~remove the return states~\nCOMPILE ~fixture/csrcele.d~\n')
         self.assert_success(game._run(setup), game)
         self.assert_success(game.install(), game)
+        self.assert_silent_xp_spell(game.resources()["csrxp175.spl"], 22000)
         source = game.decompile("csrcele")
-        self.assertEqual(re.findall(r"AddXPObject\(Player([1-6]),(\d+)\)", source),
-                         [(str(slot), "22000") for slot in range(1, 7)])
+        self.assertEqual(re.findall(r'ApplySpellRES\("csrxp175",Player([1-6])\)', source, re.I),
+                         [str(slot) for slot in range(1, 7)])
+        self.assertNotIn("AddXPObject(", source)
 
     def test_second_install_is_byte_identical(self):
         game = self.game()

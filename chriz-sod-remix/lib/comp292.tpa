@@ -153,6 +153,7 @@ ACTION_IF (csr292_choice = 3) BEGIN
   OUTER_SPRINT csr292_soa ~// chriz-sod-remix 294: dual-class Imoen at her SoD thief level (EEex).
 IF
   Global("CSR_IMSOA_DUAL","GLOBAL",0)
+  !Global("NEWGAME_SOA","GLOBAL",1)
   Global("K#ImoenImport","AR0602",1)
   BeenInParty("IMOEN2")
   !StateCheck("IMOEN2",STATE_REALLY_DEAD)

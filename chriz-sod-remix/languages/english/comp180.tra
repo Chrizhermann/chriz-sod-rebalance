@@ -8,9 +8,11 @@
 // "Sarevok's Servant" chain that component 170's vanilla entries 261626/261627
 // continue and close), and (b) hands over Caelar's proclamation (csrpam) and
 // notes it is posted across the city.
-@18000 = ~One more matter, before I return you to the festivities. The sorcerer Korlasz, last of your half-brother's followers, sits in the cells beneath this palace awaiting judgment. The Flaming Fist will want your statement before sentence is passed - visit the basement when you are able.
+@18000 = ~One more matter, before I return you to the festivities. The sorcerer Korlasz, last of your half-brother's followers, sits under guard in the cells beneath this palace awaiting judgment. After tomorrow's council, the Flaming Fist will want your statement before sentence is passed - gather any allies you wish in the city once the council concludes, and visit the basement when you are ready.
 
-And... there is something you should see, <CHARNAME>. Caelar's crusade has posted these proclamations across every district of the city. Read this one carefully. It names you.~
+And... there is something you should see, <CHARNAME>. Caelar's crusade has posted these proclamations across every district of the city. Read this one carefully. It names you.
+
+When you are ready to turn in for the night, the palace servant in your upstairs rooms will see to your rest.~
 
 // Journal opener. First line must stay "Sarevok's Servant" — the EE journal
 // groups entries by title, and 170's kill entry (261627, QUEST_DONE, same title)
@@ -19,7 +21,7 @@ And... there is something you should see, <CHARNAME>. Caelar's crusade has poste
 
 Korlasz awaits judgment in the palace cells.
 
-During the celebration in the Ducal Palace, Duchess Liia Jannath asked me to look in on Korlasz, the last of Sarevok's followers, who is being held in the cells beneath the palace. The Flaming Fist wants my statement before the dukes pass sentence. I should visit the palace basement when I have a moment.~
+During the celebration in the Ducal Palace, Duchess Liia Jannath told me that Korlasz, the last of Sarevok's followers, is held under guard in the cells beneath the palace. After the dukes' council concludes, I can gather allies in the city if needed and visit the palace basement to give my statement.~
 
 // Player replies to Liia's celebration opener (@18005). The second deliberately
 // claims Sarevok's followers are finished — Liia's closing line then corrects it
@@ -78,6 +80,13 @@ Twice in one night the city finds itself in your debt, <CHARNAME>. Go, enjoy wha
 // Flaming Fist guards (click-dialog csrffgd, random).
 @18034 = ~Duke Belt doubled the watch tonight, hero or no hero. Enjoy the wine - we will mind the doors.~
 @18035 = ~I stood the palace line the night the doppelgangers came. It is good to have you on our side of it, <CHARNAME>.~
+
+// Mirror of comp150 @15011 so RESOLVE_STR_REF erases the opening invitation cleanly.
+@18036 = ~The Ducal Palace Celebration
+
+Grand Duchess Liia Jannath and Duke Belt are hosting a victory celebration in the Great Hall on the ground floor of the Ducal Palace. I should head downstairs when I am ready, and check the palace treasury below for my safekept gold. When I am ready to rest for the night, the palace servant in my third-floor suite can see to my quarters.~
+
+@18037 = ~Each party member gains 22000 experience.~
 
 // Component name (reserved for migration into setup.tra as the BEGIN string if
 // the tp2 ever switches this component from a literal name to a tra ref).

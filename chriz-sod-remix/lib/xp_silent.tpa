@@ -1,0 +1,44 @@
+// Silent, MR-bypassing per-character XP grant spell builder (opcode 104, ADD).
+// Eliminates the 6x stacked AddXPObject audio/log spam while preserving exact
+// per-character XP delivery to every living party member and full Modpack #650
+// XP-bank compatibility (opcode 104 path).
+//
+// Effect target byte = 2 (preset target) so ApplySpellRES works identically
+// from area scripts, creature scripts, and dialogue DO actions.
+DEFINE_ACTION_FUNCTION csr_create_silent_xp_spell
+  INT_VAR xp = 0
+  STR_VAR resref = ~~
+BEGIN
+  CREATE ~spl~ ~%resref%~
+    WRITE_LONG  0x08 (0 - 1)      // no spell name
+    WRITE_LONG  0x0c (0 - 1)
+    WRITE_SHORT 0x1c 4            // innate
+    WRITE_LONG  0x34 1            // spell level 1
+    WRITE_LONG  0x64 0x72         // extended headers offset
+    WRITE_SHORT 0x68 1            // 1 ability
+    WRITE_LONG  0x6a 0x9a         // feature blocks offset (0x72 + 0x28)
+    WRITE_SHORT 0x6e 0            // global feature index
+    WRITE_SHORT 0x70 0            // global feature count
+    INSERT_BYTES 0x72 0x58        // 0x28 ability + 0x30 feature block
+    // Ability header (+0x72)
+    WRITE_BYTE  0x72 1            // melee/spell type
+    WRITE_SHORT 0x74 4            // innate location
+    WRITE_BYTE  0x7e 1            // target: living actor (skips dead sprites)
+    WRITE_BYTE  0x7f 1            // target count
+    WRITE_SHORT 0x80 32767        // range
+    WRITE_SHORT 0x82 1            // min level
+    WRITE_SHORT 0x84 0            // speed 0 (instant)
+    WRITE_SHORT 0x90 1            // 1 feature block
+    WRITE_SHORT 0x92 0            // feature block index 0
+    WRITE_SHORT 0x98 1            // projectile: 1 = None (silent, no VFX)
+    // Feature block (+0x9a): opcode 104 (XP Bonus), ADD, permanent, nonmagical
+    WRITE_SHORT 0x9a 104          // opcode 104: Experience Points
+    WRITE_BYTE  0x9c 2            // target: 2 = preset target (safe from area/DLG)
+    WRITE_BYTE  0x9d 0            // power: 0 (bypasses spell-level immunities)
+    WRITE_LONG  0x9e xp           // parameter1: XP amount
+    WRITE_LONG  0xa2 0            // parameter2: 0 = Increment (ADD)
+    WRITE_BYTE  0xa6 1            // timing: 1 = Instant/Permanent
+    WRITE_BYTE  0xa7 0            // resist/dispel: 0 = nonmagical (bypasses MR)
+    WRITE_BYTE  0xac 100          // probability1: 100
+    WRITE_BYTE  0xad 0            // probability2: 0
+END

@@ -14,8 +14,27 @@
 // "Korlasz is loose in the Ducal Palace" entry (re-added by dialog state 27 later;
 // same-strref adds do not duplicate).
 
+// Fires once when a PC first approaches the basement stairs (entrance ExitBD0116
+// @591,198; travel region TranBD0116 bb 556,107-614,187 - verified from the dev ARE)
+// AFTER the war council concludes (bd_plot >= 52 and bd_plot_003 == 2), so both
+// BG1 imports and direct SoD starts have full access to Baldur's Gate companions,
+// Skie, Corwin, and city shops before triggering the Korlasz jailbreak.
+
+// Mirror BD0102's War Council completion flag to GLOBAL scope so BD0116
+// (a separate area) can gate Korlasz reliably without cross-area lookups.
 IF
-  GlobalGT("bd_plot","GLOBAL",49)
+  GlobalGT("bd_plot","GLOBAL",51)
+  Global("bd_plot_003","BD0102",2)
+  Global("CSR_COUNCIL_DONE","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_COUNCIL_DONE","GLOBAL",1)
+    Continue()
+END
+
+IF
+  GlobalGT("bd_plot","GLOBAL",51)
+  Global("bd_plot_003","BD0102",2)
   Global("CSR_JB_HINT","GLOBAL",0)
   Global("BD_KORLAS_FREED","BD0116",0)
   !Dead("BDKORLAS")

@@ -1,23 +1,31 @@
 # chriz-sod-remix — Feature Inventory
 
-**Living reference doc** (started 2026-07-10; release inventory updated 2026-12-09).
+**Living reference doc** (started 2026-07-10; release inventory updated 2026-12-28).
 Single deduplicated view of the
 mod: code/component reality drives status; design detail is folded into the matching
 component. This is INVENTORY, not decisions — decisions live in
 `docs/01-remix-wishlist.md` and `docs/design/`.
 
 Source-of-truth files: `chriz-sod-remix/setup-chriz-sod-remix.tp2` (**49 component
-declarations in seven groups** for v0.6.18),
+declarations in seven groups** for v0.6.19),
 `docs/01-remix-wishlist.md` (scope anchor),
 `docs/design/wave1/`, and `docs/design/chapters/`.
 
 ---
 
-## 1. Implemented in source — v0.6.18
+## 1. Implemented in source — v0.6.19
 
-Release **v0.6.18**. This section describes release source, not a claim
+Release **v0.6.19**. This section describes release source, not a claim
 that every component is installed or natively accepted.
 Isolated Combined playtest results are recorded separately below.
+
+**v0.6.19:** true direct `BD0103` start (`140`/`145`/`160`), opening palace
+guidance & post-War-Council Korlasz (`150`/`170`/`180`), silent consolidated
+`op104` XP (`175`–`177`/`215`/`220`/`225`/`260`–`270`), Branwen fresh-SoD &
+`#294` SoA direct-start guards (`198`/`294`), and pre-SoD `#910` 3-choice EEex
+in-game Skip modal (Play SoD / Skip Keep XP / Skip +250,000 XP, Challenge Mode
+flags, `BGDIALOG.2DA` + `csrskhnd` handover). Live-verified across 5 EET 2.7.3.0
+quiet-lab scenarios.
 
 **v0.6.18:** carried BG1/SoD companion continuity fixes across `110`, `115`, `198`
 and `210` (spawn gates, camp moves, Wardstone portal re-entry, Spellstone Khalid

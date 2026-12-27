@@ -219,8 +219,9 @@ class TreasureContainerInstallerTests(unittest.TestCase):
         self.assertEqual([900, 910], game.installed_components()[-2:])
         self.assert_preserved(before, game.tree()["bd1000.are"])
         changed = {n for n, value in game.tree().items() if value != game.before.get(n)}
-        self.assertEqual({"bd1000.are", "csr900.2da", "csrskask.cre", "csrskask.bcs", "csrskip.dlg",
-                          "bd0103.bcs", "bd6100.bcs", "baldur.bcs"}, changed)
+        self.assertEqual({"bd1000.are", "csr900.2da", "csrskask.cre", "csrskask.bcs", "csrskhnd.cre",
+                          "csrskhnd.bcs", "csrsodgo.bcs", "csrxp910.spl", "csrskip.dlg", "bdsodtrn.bcs",
+                          "bd6100.bcs", "baldur.bcs"}, changed)
 
     def test_treasure_remove_marker_does_not_touch_the_area(self):
         game = self.game(area([item("SW1H01"), item("STAF01")]))

@@ -2,8 +2,8 @@
 // NEW dialog resref on a BDSERV.cre clone. Never reuse vanilla BDSERV.dlg:
 // its state 2 triggers on bd_plot=54 alone and its exits set bd_plot=55,
 // which would bypass the Skie enlistment scene (docs/research/11a §3D).
-// State triggers are mutually exclusive on BD_PLOT, so start-state
-// selection order never matters.
+// State triggers are mutually exclusive on BD_PLOT / CSR_CELEB_QUEST, so
+// start-state selection order never conflicts.
 
 BEGIN ~csrserv~
 
@@ -16,10 +16,21 @@ IF ~Global("BD_PLOT","GLOBAL",51)~ THEN BEGIN wake
   IF ~~ THEN REPLY @15004 DO ~EscapeArea()~ EXIT
 END
 
-// Role (a): the bedtime offer. Saying yes sets CSR_BEDTIME, which is the
-// AND-gate the patched night block waits for.
+// Role (a0): before the celebration downstairs — clearly guides the player to
+// the Great Hall while still allowing deliberate early rest.
 IF ~GlobalLT("BD_PLOT","GLOBAL",51)
-Global("CSR_BEDTIME","GLOBAL",0)~ THEN BEGIN offer
+Global("CSR_BEDTIME","GLOBAL",0)
+Global("CSR_CELEB_QUEST","GLOBAL",0)~ THEN BEGIN pre_celeb
+  SAY @15008
+  IF ~~ THEN REPLY @15009 EXIT
+  IF ~~ THEN REPLY @15002 DO ~SetGlobal("CSR_BEDTIME","GLOBAL",1)~ EXIT
+END
+
+// Role (a): the bedtime offer after the celebration. Saying yes sets
+// CSR_BEDTIME, which is the AND-gate the patched night block waits for.
+IF ~GlobalLT("BD_PLOT","GLOBAL",51)
+Global("CSR_BEDTIME","GLOBAL",0)
+GlobalGT("CSR_CELEB_QUEST","GLOBAL",0)~ THEN BEGIN offer
   SAY @15001
   IF ~~ THEN REPLY @15002 DO ~SetGlobal("CSR_BEDTIME","GLOBAL",1)~ EXIT
   IF ~~ THEN REPLY @15005 EXIT

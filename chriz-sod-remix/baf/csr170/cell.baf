@@ -1,4 +1,6 @@
 IF
+  GlobalGT("bd_plot","GLOBAL",51)
+  Global("CSR_COUNCIL_DONE","GLOBAL",1)
   !Dead("BDKORLAS")
   Global("BD_SPAWN_KORLASZ","BD0116",0)
 THEN

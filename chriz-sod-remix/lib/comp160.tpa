@@ -127,25 +127,43 @@ COPY_EXISTING ~bd0120.bcs~ ~override~
   END
 BUT_ONLY
 
+// 160.3b — BD0103.ARE: disable the static BDIMOEN scene actor so imported
+//          IMOEN2 can arrive directly in BD0103 with zero DV collision.
+ACTION_IF FILE_EXISTS_IN_GAME ~bd0103.are~ BEGIN
+  COPY_EXISTING ~bd0103.are~ ~override~
+    PATCH_IF SOURCE_SIZE >= 0x5a BEGIN
+      READ_LONG 0x54 csr160_ao
+      READ_SHORT 0x58 csr160_ac
+      PATCH_IF csr160_ao + csr160_ac * 0x110 <= SOURCE_SIZE BEGIN
+        FOR (csr160_i = 0; csr160_i < csr160_ac; ++csr160_i) BEGIN
+          SET csr160_at = csr160_ao + csr160_i * 0x110
+          READ_ASCII csr160_at csr160_aname (32) NULL
+          READ_ASCII (csr160_at + 0x80) csr160_acre (8) NULL
+          PATCH_IF (~%csr160_acre%~ STRING_EQUAL_CASE ~BDIMOEN~) OR (~%csr160_aname%~ STRING_EQUAL_CASE ~IMOEN2~) BEGIN
+            WRITE_LONG (csr160_at + 0x40) 0
+          END
+        END
+      END ELSE BEGIN PATCH_PRINT ~#160: BD0103 actor table unreadable; static actor unchanged.~ END
+    END ELSE BEGIN PATCH_PRINT ~#160: BD0103 area unreadable; static actor unchanged.~ END
+  BUT_ONLY
+END
+
 // ------------------------------------------------------------
-// 160.4 — her dialog + the BD0103 swap state machine + XP ladder
+// 160.4 — her dialog + the BD0103 arrival state machine + XP ladder
 // ------------------------------------------------------------
 // The catch-up ladder both Imoen instances run: csrimo's override
-// slot (160.1) and the imported IMOEN2's race slot (160.3 strip
-// patch; her RACE slot ships as the "None" placeholder, her
-// OVERRIDE keeps EET's IMOEN_ behaviors).
+// slot (160.1) and the imported IMOEN2's race slot (her RACE slot
+// ships as the "None" placeholder, her OVERRIDE keeps EET's IMOEN_).
 COMPILE ~chriz-sod-remix/baf/csrimoxp.baf~
 
 COMPILE ~chriz-sod-remix/dlg/csrimoen.d~
 
-// EXTEND_TOP is additive — no pattern-matching against the
-// component-150-patched bd0103.bcs text needed. Installing after
-// 150 puts these blocks ABOVE 150's arrival block; every block
-// Continue()s so 150's flag pre-sets still run on the same pass.
+// EXTEND_TOP is additive — remove any #140 vanilla-strip fallback and prior
+// CSR_IMOEN_STAGE blocks so tail installs stay idempotent.
 LAF csr_ensure_script STR_VAR script = ~bd0103~ END
 COPY_EXISTING ~bd0103.bcs~ ~override~
   DECOMPILE_AND_PATCH BEGIN
-    LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR_IMOEN_STAGE"~ END
+    LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR_IMOEN_STAGE"\|"CSR140_IMOEN_STRIP"~ END
   END
 BUT_ONLY
 EXTEND_TOP ~bd0103.bcs~ ~chriz-sod-remix/baf/imoen103.baf~

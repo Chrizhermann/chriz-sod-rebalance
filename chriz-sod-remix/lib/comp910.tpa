@@ -1,179 +1,154 @@
-// Optional bedroom skip: retain carried inventory and use the original EET
-// handoff. No pickup worker, private area, ground sweep, or EEex dependency.
-// Loose-loot recovery was explicitly deferred by Christopher on 2026-09-06.
+// Optional EET SoD skip: prompt right after BG1's ENDMOVIE (before SODCIN01
+// and before entering BD0103). Offers three choices with confirmation:
+//   2 = Play SoD normally (plays SODCIN01 -> MoveToCampaign("SoD") -> BD0103)
+//   3 = Skip SoD -> BG2 directly, keep current BG1 XP
+//   1 = Skip SoD -> BG2 directly, +250,000 XP on protagonist (silent op104 in AR0602)
+// Always writes permanent Challenge Mode globals CSR_SOD_SKIPPED (0/1) and
+// CSR_SOD_SKIP_XP_BOOST (0/1). Uses standalone EEex modal CSR_SKIP_MENU when
+// EEex is installed and active, with automatic fallback to csrskip.dlg.
 
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
-INCLUDE ~chriz-sod-remix/lib/comp910_chest.tpa~
-ACTION_FOR_EACH script IN bd0103 bd6100 baldur BEGIN LAF csr_ensure_script STR_VAR script END END
+INCLUDE ~chriz-sod-remix/lib/xp_silent.tpa~
 
-// The sole exception to carried-party gear is the imported Imoen, whom SoD
-// temporarily dismisses. Read the effective EET rules without modifying them.
-// Only items actually on her and absent from the party are handed to this
-// helper. HasItem and GiveItem also search her carried bags (native actions).
-// The rest of her equipment is bulk-banked; party equipment stays carried.
-ACTION_CLEAR_ARRAY csr910_imports
-ACTION_IF FILE_EXISTS_IN_GAME ~K#TELBGT.bcs~ BEGIN
-  COPY_EXISTING - ~K#TELBGT.bcs~ ~override~
-    DECOMPILE_BCS_TO_BAF
-    REPLACE_EVALUATE CASE_INSENSITIVE ~AddStoreItem("K#IMPORT","\([^"]+\)"~ BEGIN
-      DEFINE_ASSOCIATIVE_ARRAY csr910_imports BEGIN ~%MATCH1%~ => 1 END
-    END ~%MATCH0%~
-END ELSE BEGIN PRINT ~#910: EET import rules are absent; Imoen's equipment uses the ordinary bank.~ END
-OUTER_SET csr910_index = 0
-OUTER_SPRINT csr910_imoen_baf ~~
-ACTION_PHP_EACH csr910_imports AS item => ignored BEGIN
-  OUTER_SPRINT csr910_imoen_baf ~%csr910_imoen_baf%
-IF
-  Global("CSR_SKIP_PHASE","GLOBAL",1)
-  Global("CSR_SKIP_FAILED","GLOBAL",0)
-  Global("CSR_IMOEN_IMPORT","GLOBAL",1)
-  !InPartyAllowDead("IMOEN2")
-  InMyArea("IMOEN2")
-  Global("CSR_SKIM_%csr910_index%","GLOBAL",0)
-  !PartyHasItem("%item%")
-  HasItem("%item%","IMOEN2")
-THEN
-  RESPONSE #100
-    SetGlobal("CSR_SKIM_%csr910_index%","GLOBAL",1)
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",12)
-    ActionOverride("IMOEN2",GiveItem("%item%","csrskask"))
-END
-IF
-  Global("CSR_SKIP_PHASE","GLOBAL",12)
-  Global("CSR_SKIP_FAILED","GLOBAL",0)
-  Global("CSR_SKIM_%csr910_index%","GLOBAL",1)
-  HasItem("%item%",Myself)
-THEN
-  RESPONSE #100
-    DestroyItem("%item%")
-    AddStoreItem("K#IMPORT","%item%",1,1)
-    SetGlobal("CSR_SKIM_%csr910_index%","GLOBAL",2)
-    RealSetGlobalTimer("CSR_SKIP_PROGRESS","GLOBAL",15)
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",1)
-    Continue()
-END
-~
-  OUTER_SET csr910_index += 1
-END
+ACTION_FOR_EACH script IN bdsodtrn bd6100 baldur BEGIN LAF csr_ensure_script STR_VAR script END END
 
-LAF csr_readable_cre STR_VAR resource = ~cutspy.cre~ RET readable END
-ACTION_IF readable BEGIN COPY_EXISTING ~cutspy.cre~ ~override/csrskask.cre~ END
-ELSE BEGIN
-  // Minimal owned actor: an invisible animation, live HP and empty tables.
-  // No installed equipment, effects or foreign resource references are bundled.
-  <<<<<<<< .../csr910-empty.cre
+// Build silent, MR-bypassing +250,000 XP spell for option 1 in AR0602.
+LAF csr_create_silent_xp_spell INT_VAR xp = 250000 STR_VAR resref = ~csrxp910~ END
+
+// Helper: create a clean, effect-free invisible worker creature (derived from
+// cutspy.cre when readable, or a minimal clean-room CRE V1.0 otherwise).
+DEFINE_ACTION_FUNCTION csr910_create_worker
+  STR_VAR
+    resref = ~~
+    dialog = ~~
+BEGIN
+  LAF csr_readable_cre STR_VAR resource = ~cutspy.cre~ RET readable END
+  ACTION_IF readable BEGIN
+    COPY_EXISTING ~cutspy.cre~ ~override/%resref%.cre~
+  END ELSE BEGIN
+    <<<<<<<< .../csr910-empty.cre
 >>>>>>>>
-  COPY ~.../csr910-empty.cre~ ~override/csrskask.cre~
-    INSERT_BYTES 0 0x324
-    WRITE_ASCII 0 ~CRE V1.0~ #8
-    WRITE_LONG 0x08 0xffffffff WRITE_LONG 0x0c 0xffffffff
-    WRITE_SHORT 0x24 1 WRITE_SHORT 0x26 1
-    WRITE_LONG 0x28 0xd300 // invisible CUTSPY animation
-    WRITE_SHORT 0x46 10 WRITE_BYTE 0x52 19 WRITE_BYTE 0x53 1
-    FOR (at = 0xa4; at < 0x234; at += 4) BEGIN WRITE_LONG at 0xffffffff END
-    WRITE_BYTE 0x234 1
-    PATCH_FOR_EACH at IN 0x238 0x23a 0x23b 0x23c 0x23d 0x23e BEGIN WRITE_BYTE at 9 END
-    WRITE_BYTE 0x23f 10 WRITE_BYTE 0x240 5 WRITE_SHORT 0x242 60
-    WRITE_BYTE 0x271 1 WRITE_BYTE 0x272 255 WRITE_BYTE 0x273 255 WRITE_BYTE 0x275 4
-    WRITE_LONG 0x27c 0xffffffff
-    PATCH_FOR_EACH at IN 0x2a0 0x2a8 0x2b0 0x2bc 0x2c4 BEGIN WRITE_LONG at 0x324 END
-    WRITE_LONG 0x2b8 0x2d4
-    FOR (slot = 0; slot < 39; ++slot) BEGIN WRITE_SHORT (0x2d4 + slot * 2) 0xffff END
-END
-COPY_EXISTING ~csrskask.cre~ ~override~
-  // CUTSPY's avatar-removal effect blocks ordinary actions. Retain only its
-  // invisible animation, never its effects, equipment, or unrelated scripts.
-  WRITE_LONG 0x20 0
-  WRITE_LONG 0x2c8 0
-  WRITE_ASCII 0x248 ~csrskask~ #8
-  WRITE_ASCII 0x250 ~~ #8
-  WRITE_ASCII 0x258 ~~ #8
-  WRITE_ASCII 0x260 ~~ #8
-  WRITE_ASCII 0x268 ~~ #8
-  WRITE_ASCII 0x280 ~csrskask~ #32
-  WRITE_ASCII 0x2cc ~csrskip~ #8
-  WRITE_BYTE 0x270 128
-  // The generated fallback already has empty inventory and spell tables.
-  PATCH_IF readable BEGIN LPF DELETE_CRE_ITEM STR_VAR item_to_delete = ~.*~ END END
-
-// Hold the existing impound until a confirmed No. Fresh SoD starts retain the
-// untouched native behavior. Do not set BD_PARTY_ITEMS on the skip branch.
-COPY_EXISTING ~bd0103.bcs~ ~override~
-  DECOMPILE_AND_PATCH BEGIN
-    INNER_ACTION BEGIN COPY - ~chriz-sod-remix/baf/csr910-impound.baf~ ~.../csr910-read~ READ_ASCII 0 authored (SOURCE_SIZE) END
-    LPF csr_replace_script_blocks INT_VAR in_place = 1 STR_VAR pattern = ~SetGlobal("BD_PARTY_ITEMS","BD0103"~ replacement = EVAL ~%authored%~ END
+    COPY ~.../csr910-empty.cre~ ~override/%resref%.cre~
+      INSERT_BYTES 0 0x324
+      WRITE_ASCII 0 ~CRE V1.0~ #8
+      WRITE_LONG 0x08 0xffffffff WRITE_LONG 0x0c 0xffffffff
+      WRITE_SHORT 0x24 1 WRITE_SHORT 0x26 1
+      WRITE_LONG 0x28 0xd300 // invisible CUTSPY animation
+      WRITE_SHORT 0x46 10 WRITE_BYTE 0x52 19 WRITE_BYTE 0x53 1
+      FOR (at = 0xa4; at < 0x234; at += 4) BEGIN WRITE_LONG at 0xffffffff END
+      WRITE_BYTE 0x234 1
+      PATCH_FOR_EACH at IN 0x238 0x23a 0x23b 0x23c 0x23d 0x23e BEGIN WRITE_BYTE at 9 END
+      WRITE_BYTE 0x23f 10 WRITE_BYTE 0x240 5 WRITE_SHORT 0x242 60
+      WRITE_BYTE 0x271 1 WRITE_BYTE 0x272 255 WRITE_BYTE 0x273 255 WRITE_BYTE 0x275 4
+      WRITE_LONG 0x27c 0xffffffff
+      PATCH_FOR_EACH at IN 0x2a0 0x2a8 0x2b0 0x2bc 0x2c4 BEGIN WRITE_LONG at 0x324 END
+      WRITE_LONG 0x2b8 0x2d4
+      FOR (slot = 0; slot < 39; ++slot) BEGIN WRITE_SHORT (0x2d4 + slot * 2) 0xffff END
   END
-BUT_ONLY
-
-<<<<<<<< .../csr910-arrival.baf
-IF
-  Global("SOD_fromimport","GLOBAL",1)
-  Global("BD_PLOT","GLOBAL",50)
-  Global("CSR_ARRIVE","GLOBAL",1)
-  Global("BD_PARTY_ITEMS","BD0103",0)
-  Global("CSR_IMOEN_STAGE","BD0103",2)
-  !Global("BD_Imoen_Items","GLOBAL",1)
-  Global("CSR_SKIP_OFFER","GLOBAL",0)
-THEN
-  RESPONSE #100
-    SetGlobal("CSR_SKIP_OFFER","GLOBAL",1)
-    CreateCreatureObject("csrskask",Player1,0,0,0)
-    Continue()
+  COPY_EXISTING ~%resref%.cre~ ~override~
+    // CUTSPY's avatar-removal effect blocks ordinary actions. Retain only its
+    // invisible animation, never its effects, equipment, or unrelated scripts.
+    WRITE_LONG 0x20 0
+    WRITE_LONG 0x2c8 0
+    WRITE_ASCIIE 0x248 ~%resref%~ #8
+    WRITE_ASCII 0x250 ~~ #8
+    WRITE_ASCII 0x258 ~~ #8
+    WRITE_ASCII 0x260 ~~ #8
+    WRITE_ASCII 0x268 ~~ #8
+    WRITE_ASCIIE 0x280 ~%resref%~ #32
+    WRITE_ASCIIE 0x2cc ~%dialog%~ #8
+    WRITE_BYTE 0x270 128
+    PATCH_IF readable BEGIN LPF DELETE_CRE_ITEM STR_VAR item_to_delete = ~.*~ END END
 END
->>>>>>>>
-<<<<<<<< .../csrskask.baf
-IF
+
+LAF csr910_create_worker STR_VAR resref = ~csrskask~ dialog = ~csrskip~ END
+LAF csr910_create_worker STR_VAR resref = ~csrskhnd~ dialog = ~~ END
+
+// Standalone EEex modal menu when EEex is present; automatic fallback to
+// csrskip.dlg when EEex is absent or not launched via InfinityLoader.exe.
+OUTER_SET csr910_has_eeex = FILE_EXISTS_IN_GAME ~M___EEex.lua~
+ACTION_IF csr910_has_eeex BEGIN
+  APPEND ~ACTION.IDS~ ~472 EEex_LuaAction(S:Chunk*)~ UNLESS ~EEex_LuaAction(~
+  // Lower-case sources: WeiDU on Linux and macOS looks mod files up in lower case.
+  COPY ~chriz-sod-remix/menu/csrskip.menu~ ~override/CSRSKIP.MENU~
+  COPY ~chriz-sod-remix/lua/m_csrskp.lua~ ~override/M_CSRSKP.lua~
+  OUTER_SPRINT csr910_ask_open ~IF
   Global("CSR_SKIP_CHOICE","GLOBAL",0)
   Global("CSR_SKIP_OFFER","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("CSR_SKIP_OFFER","GLOBAL",2)
-    StartDialogueNoSet(Player1)
+    SetCutSceneLite(FALSE)
+    RealSetGlobalTimer("CSR_SKIP_UI_WAIT","GLOBAL",2)
+    EEex_LuaAction("CSRSkip.Open()")
 END
 IF
-  Global("CSR_SKIP_CHOICE","GLOBAL",2)
+  Global("CSR_SKIP_CHOICE","GLOBAL",0)
+  Global("CSR_SKIP_OFFER","GLOBAL",2)
+  Global("CSR_SKIP_UI_OPEN","GLOBAL",0)
+  RealGlobalTimerExpired("CSR_SKIP_UI_WAIT","GLOBAL")
 THEN
   RESPONSE #100
-    DestroySelf()
+    SetGlobal("CSR_SKIP_OFFER","GLOBAL",3)
+    SetCutSceneLite(FALSE)
+    StartDialogueNoSet(Player1)
+END~
+END ELSE BEGIN
+  OUTER_SPRINT csr910_ask_open ~IF
+  Global("CSR_SKIP_CHOICE","GLOBAL",0)
+  Global("CSR_SKIP_OFFER","GLOBAL",1)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SKIP_OFFER","GLOBAL",3)
+    SetCutSceneLite(FALSE)
+    StartDialogueNoSet(Player1)
+END~
 END
+
+// Cutscene run only when the player confirms "Play Siege of Dragonspear".
+<<<<<<<< .../csrsodgo.baf
 IF
-  Global("CSR_SKIP_CHOICE","GLOBAL",1)
+  True()
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    FadeToColor([1.0],0)
+    StartMovie("SODCIN01")
+    FadeToColor([1.0],0)
+    Wait(1)
+    MoveToCampaign("SoD")
+    MultiPlayerSync()
+    SetCutSceneLite(TRUE)
+    EndCutSceneMode()
+END
+>>>>>>>>
+
+// Prompt helper in BG0125 (right after ENDMOVIE).
+<<<<<<<< .../csrskask.baf
+%csr910_ask_open%
+IF
+  Global("CSR_SKIP_CHOICE","GLOBAL",2)
   Global("CSR_SKIP_PHASE","GLOBAL",0)
 THEN
   RESPONSE #100
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",1)
+    SetGlobal("CSR_SKIP_PHASE","GLOBAL",90)
+    SetCutSceneLite(FALSE)
+    StartCutSceneMode()
+    StartCutSceneEx("csrsodgo",FALSE)
+    DestroySelf()
+END
+IF
+  OR(2)
+    Global("CSR_SKIP_CHOICE","GLOBAL",1)
+    Global("CSR_SKIP_CHOICE","GLOBAL",3)
+  Global("CSR_SKIP_PHASE","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SKIP_PHASE","GLOBAL",4)
+    SetGlobal("bd_finale","BD6100",6)
     EndCutSceneMode()
     SetCutSceneLite(TRUE)
     FadeToColor([1.0],0)
-    RealSetGlobalTimer("CSR_SKIP_PROGRESS","GLOBAL",15)
-END
-%csr910_imoen_baf%
-IF
-  Global("CSR_SKIP_PHASE","GLOBAL",1)
-  Global("CSR_SKIP_FAILED","GLOBAL",0)
-  Global("CSR_IMOEN_IMPORT","GLOBAL",1)
-  !InPartyAllowDead("IMOEN2")
-  InMyArea("IMOEN2")
-THEN
-  RESPONSE #100
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",2)
-    ActionOverride("PlayerChest00",TakeCreatureItems("IMOEN2",ALL))
-END
-IF
-  Global("CSR_SKIP_PHASE","GLOBAL",1)
-  Global("CSR_SKIP_FAILED","GLOBAL",0)
-THEN
-  RESPONSE #100
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",2)
-END
-IF
-  Global("CSR_SKIP_PHASE","GLOBAL",2)
-  Global("CSR_SKIP_FAILED","GLOBAL",0)
-THEN
-  RESPONSE #100
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",5)
-    MoveContainerContents("BD0103*PlayerChest00","BD6100*K#ImportContainer")
-    SetGlobal("bd_finale","BD6100",6)
     ActionOverride(Player2,LeaveAreaLUA("BD6100","",[695.745],SW))
     ActionOverride(Player3,LeaveAreaLUA("BD6100","",[695.825],SW))
     ActionOverride(Player4,LeaveAreaLUA("BD6100","",[745.785],SW))
@@ -182,23 +157,32 @@ THEN
     ActionOverride(Player1,LeaveAreaLUA("BD6100","",[645.785],SW))
     DestroySelf()
 END
-IF
-  Global("CSR_SKIP_PHASE","GLOBAL",12)
-  Global("CSR_SKIP_FAILED","GLOBAL",0)
-  RealGlobalTimerExpired("CSR_SKIP_PROGRESS","GLOBAL")
-THEN
-  RESPONSE #100
-    SetGlobal("CSR_SKIP_FAILED","GLOBAL",1)
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",99)
-    SetCutSceneLite(FALSE)
-    EndCutSceneMode()
-    FadeFromColor([10.0],0)
-    DisplayStringHeadNoLog(Player1,@11)
-END
 >>>>>>>>
-<<<<<<<< .../csr910-handoff.baf
+
+// Handoff worker in BD6100. Components 292-294 prepend their Imoen preparation
+// directly above this block (banking into BD6100's K#ImportContainer) before
+// K#TELBGT runs EET's standard item import and MoveToCampaign("SoA").
+<<<<<<<< .../csrskhnd.baf
 IF
   Global("CSR_SKIP_PHASE","GLOBAL",5)
+  Global("CSR_SKIP_FAILED","GLOBAL",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_SKIP_PHASE","GLOBAL",6)
+    SetGlobal("CSR_SKIP_ITEMS_READY","GLOBAL",1)
+    FadeToColor([1.0],0)
+    EndCutSceneMode()
+    SetCutSceneLite(TRUE)
+    CreateCreatureObject("K#TELBGT",Player1,0,0,0)
+    DestroySelf()
+END
+>>>>>>>>
+
+// BD6100 arrival gate: wait until the full carried party is present and EET's
+// import chest exists, then spawn the handoff worker.
+<<<<<<<< .../csr910-handoff.baf
+IF
+  Global("CSR_SKIP_PHASE","GLOBAL",4)
   Global("CSR_SKIP_FAILED","GLOBAL",0)
   Exists("K#ImportContainer")
   InMyArea(Player1)
@@ -224,16 +208,15 @@ IF
     InMyArea(Player6)
 THEN
   RESPONSE #100
-    SetGlobal("CSR_SKIP_PHASE","GLOBAL",6)
-    SetGlobal("CSR_SKIP_ITEMS_READY","GLOBAL",1)
+    SetGlobal("CSR_SKIP_PHASE","GLOBAL",5)
     FadeToColor([1.0],0)
     EndCutSceneMode()
     SetCutSceneLite(TRUE)
-    CreateCreatureObject("K#TELBGT",Player1,0,0,0)
+    CreateCreatureObject("csrskhnd",Player1,0,0,0)
     Continue()
 END
 IF
-  Global("CSR_SKIP_PHASE","GLOBAL",5)
+  Global("CSR_SKIP_PHASE","GLOBAL",4)
   !Exists("K#ImportContainer")
 THEN
   RESPONSE #100
@@ -245,40 +228,99 @@ THEN
     DisplayStringHeadNoLog(Player1,@10)
 END
 >>>>>>>>
+
+// Silent protagonist XP award in AR0602 — ONLY when option 1 (+250k XP) was chosen.
 <<<<<<<< .../csr910-xp.baf
 IF
   AreaCheck("AR0602")
   Global("CSR_SKIP_CHOICE","GLOBAL",1)
+  Global("CSR_SOD_SKIP_XP_BOOST","GLOBAL",1)
   Global("CSR_SKIP_ITEMS_READY","GLOBAL",1)
   Global("CSR_SKIP_XP","GLOBAL",0)
   Global("CSR_SKIP_FAILED","GLOBAL",0)
 THEN
   RESPONSE #100
     SetGlobal("CSR_SKIP_XP","GLOBAL",1)
-    AddXPObject(Player1,250000)
+    ApplySpellRES("csrxp910",Player1)
+    DisplayStringNoName(Player1,@12)
     Continue()
 END
 >>>>>>>>
 
+// Patch BDSODTRN.BCS: pause right after BG1's ENDMOVIE (before SODCIN01 and
+// MoveToCampaign("SoD")) to present the skip choice.
+COPY_EXISTING ~bdsodtrn.bcs~ ~override~
+  DECOMPILE_AND_PATCH BEGIN
+    SET csr910_trn_patched = 0
+    SPRINT csr910_nl ~%MNL%?%LNL%~
+    SPRINT csr910_trn_tail ~SetGlobal("CSR_SKIP_OFFER","GLOBAL",1)
+    EndCutSceneMode()
+    SetCutSceneLite(TRUE)
+    CreateCreatureObject("csrskask",Player1,0,0,0)
+END~
+    REPLACE_EVALUATE CASE_INSENSITIVE ~\([ %TAB%]*Wait(3)[ %TAB%]*%csr910_nl%\)?[ %TAB%]*\(StartMovie("SODCIN01")\|MoveToCampaign("SoD")\|SetGlobal("CSR_SKIP_OFFER","GLOBAL",1)\)[^%WNL%]*%csr910_nl%\([ %TAB%]+[^%WNL%]*%csr910_nl%\)*END~ BEGIN
+      SET csr910_trn_patched = 1
+    END ~    %csr910_trn_tail%~
+    PATCH_IF NOT csr910_trn_patched BEGIN
+      REPLACE_EVALUATE CASE_INSENSITIVE ~\(CopyGroundPilesTo("[^"]*",\[[0-9]+\.[0-9]+\])[ %TAB%]*%csr910_nl%\)END~ BEGIN
+        SET csr910_trn_patched = 1
+      END ~%MATCH1%    SetGlobal("EndOfBG1","GLOBAL",1)
+    SetGlobal("SOD_fromimport","GLOBAL",1)
+    %csr910_trn_tail%~
+    END
+    PATCH_IF NOT csr910_trn_patched BEGIN
+      SPRINT csr910_trn_fallback ~IF
+  True()
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    SetGlobal("EndOfBG1","GLOBAL",1)
+    SetGlobal("SOD_fromimport","GLOBAL",1)
+    %csr910_trn_tail%
+~
+      DELETE_BYTES 0 BUFFER_LENGTH
+      INSERT_BYTES 0 (STRING_LENGTH ~%csr910_trn_fallback%~)
+      WRITE_ASCIIE 0 ~%csr910_trn_fallback%~
+    END
+  END
+BUT_ONLY
+
+// Clean any legacy bedroom-skip offer from an older #910 install in BD0103.BCS.
+ACTION_IF FILE_EXISTS_IN_GAME ~bd0103.bcs~ BEGIN
+  COPY_EXISTING ~bd0103.bcs~ ~override~
+    DECOMPILE_AND_PATCH BEGIN
+      LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR_SKIP_OFFER"~ replacement = ~~ END
+    END
+  BUT_ONLY
+END
+
 COMPILE ~chriz-sod-remix/dlg/csrskip.d~
+COMPILE ~.../csrsodgo.baf~
 COMPILE EVALUATE_BUFFER ~.../csrskask.baf~ USING ~chriz-sod-remix/languages/english/csrskip.tra~
-ACTION_FOR_EACH script IN bd0103 bd6100 baldur BEGIN
+COMPILE ~.../csrskhnd.baf~
+
+ACTION_FOR_EACH script IN bd6100 baldur BEGIN
   COPY_EXISTING ~%script%.bcs~ ~override~
     DECOMPILE_AND_PATCH BEGIN
-      PATCH_IF ~%script%~ STRING_EQUAL_CASE ~bd0103~ BEGIN SPRINT pattern ~"CSR_SKIP_OFFER"~ END
-      ELSE PATCH_IF ~%script%~ STRING_EQUAL_CASE ~bd6100~ BEGIN SPRINT pattern ~"CSR_SKIP_PHASE"~ END
+      PATCH_IF ~%script%~ STRING_EQUAL_CASE ~bd6100~ BEGIN SPRINT pattern ~"CSR_SKIP_PHASE"~ END
       ELSE BEGIN SPRINT pattern ~"CSR_SKIP_XP"~ END
       LPF csr_replace_script_blocks STR_VAR pattern replacement = ~~ END
     END
   BUT_ONLY
 END
-EXTEND_TOP ~BD0103.bcs~ ~.../csr910-arrival.baf~
-EXTEND_TOP ~BD6100.bcs~ ~.../csr910-handoff.baf~ USING ~chriz-sod-remix/languages/english/csrskip.tra~
-EXTEND_TOP ~BALDUR.bcs~ ~.../csr910-xp.baf~
-PRINT ~Optional bedroom skip: original EET carried-inventory handoff; %csr910_index% effective item addresses read for imported Imoen. Loose ground loot is not collected. Start before the first palace arrival.~
 
-// Components 292-294 (Imoen in Shadows of Amn) installed earlier: run their
-// SoD-end preparation in this helper too. Installed later, they add it here.
+EXTEND_TOP ~BD6100.bcs~ ~.../csr910-handoff.baf~ USING ~chriz-sod-remix/languages/english/csrskip.tra~
+EXTEND_TOP ~BALDUR.bcs~ ~.../csr910-xp.baf~ USING ~chriz-sod-remix/languages/english/csrskip.tra~
+
+ACTION_IF csr910_has_eeex BEGIN
+  PRINT ~Optional SoD skip: prompts after BG1 ENDMOVIE via standalone EEex modal (CSR_SKIP_MENU) with automatic csrskip.dlg fallback.~
+END ELSE BEGIN
+  PRINT ~Optional SoD skip: prompts after BG1 ENDMOVIE via csrskip.dlg (EEex not detected).~
+END
+
+// Components 292-294 (Imoen in Shadows of Amn) installed earlier: host their
+// handover preparation on csrskhnd.bcs (BD6100) and ensure BGDIALOG.2DA is gated.
+// If installed later, comp292.tpa calls csr292_host_skip itself.
 OUTER_SET csr910_imoen_choice = 0
 ACTION_IF MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ ~292~ BEGIN OUTER_SET csr910_imoen_choice = 1 END
 ACTION_IF MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ ~293~ BEGIN OUTER_SET csr910_imoen_choice = 2 END
@@ -286,4 +328,11 @@ ACTION_IF MOD_IS_INSTALLED ~chriz-sod-remix/setup-chriz-sod-remix.tp2~ ~294~ BEG
 ACTION_IF (csr910_imoen_choice > 0) BEGIN
   INCLUDE ~chriz-sod-remix/lib/comp292_lib.tpa~
   LAF csr292_host_skip INT_VAR choice = csr910_imoen_choice END
+  LAF csr292_post_dialog RET csr910_post = dialog csr910_post_first = first csr910_post_source = source END
+  <<<<<<<< .../csr910post.d
+%csr910_post_source%
+>>>>>>>>
+  ACTION_IF NOT (~%csr910_post_first%~ STRING_EQUAL ~~) BEGIN
+    COMPILE EVALUATE_BUFFER ~.../csr910post.d~
+  END
 END

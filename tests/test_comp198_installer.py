@@ -32,6 +32,17 @@ class RecruitmentTests(InstallerFixture):
 
     def test_normal_resources(self):
         self.apply()
+        bd0010 = self.decompile("bd0010.bcs")
+        self.assertRegex(
+            bd0010,
+            r'(?i)OR\(2\)\s+Global\("NEWGAME_SOD","GLOBAL",1\)\s+!StateCheck\("branwen",STATE_REALLY_DEAD\)',
+        )
+        low = bd0010.lower()
+        self.assertIn('actionoverride("branwen",setglobal("k#partysod","locals",1))', low)
+        self.assertLess(
+            low.index('actionoverride("branwen",setglobal("k#partysod","locals",1))'),
+            low.index('moveglobal("bd0010","branwen"'),
+        )
 
     def test_missing_donor_and_recruitment_table(self):
         (self.override / "xan6.cre").unlink()

@@ -1,34 +1,20 @@
 // chriz-sod-remix component 145 - no auto-granted starting party (new / imported SoD).
 //
-// SoD hands a fresh start (SOD_fromimport=0: a brand-new SoD character OR a BG1
-// character imported into a fresh SoD) a default alignment-picked party via BDINTRO's
-// JoinPartyOverride pool (research: BDINTRO.baf:31-129, one block per pool NPC, each
-// gated Global(SOD_fromimport,0) + InMyArea). With the Korlasz dungeon skipped these
-// companions materialise in the palace bedroom out of nowhere (user, 2026-07-06: an
-// import should start you SOLO and let you gather your own party - the SoD recruiters
-// and Imoen are all in the city). This removes ONLY the fresh-pool joins; the pool
-// creatures still spawn in the (skipped, unreachable) BD0120 and are simply left
-// there, unjoined.
+// With component 140's direct BD0103 start, fresh SoD starts never spawn the
+// alignment-picked starting party at all. This component also strips the
+// vanilla BDINTRO fresh-pool joins and BD0120 fresh-pool spawns so any older
+// save or standalone install matches the same solo-start rule.
 //
-// The CONTINUOUS BG1->SoD transition (SOD_fromimport=1) is untouched: component 110
-// keeps your real carried party, and Safana's import auto-join (BDINTRO.baf:508-539,
-// SOD_fromimport=1) stays - so "continue from BG1" still arrives with your full party.
-//
-// Requires 140: the "no starting party" premise only makes sense once the dungeon is
-// skipped; without it the pool creatures would stand idle in the played dungeon.
+// The CONTINUOUS BG1->SoD transition (SOD_fromimport=1) is untouched.
 
 ACTION_IF FILE_EXISTS_IN_GAME ~bdintro.bcs~ BEGIN
 COPY_EXISTING ~bdintro.bcs~ ~override~
   DECOMPILE_AND_PATCH BEGIN
-    // The nine pool NPCs whose ONLY JoinPartyOverride is the fresh-pool join
-    // (verified: no other JoinPartyOverride for them anywhere in BDINTRO).
     PATCH_FOR_EACH csr_npc IN
       ~minsc~ ~dorn~ ~khalid~ ~jaheira~ ~viconia~ ~dynaheir~ ~neera~ ~edwin~ ~baeloth~
     BEGIN
       REPLACE_TEXTUALLY CASE_INSENSITIVE ~ActionOverride("%csr_npc%",JoinPartyOverride())~ ~~
     END
-    // The import flag identifies the fresh-start branch; delay values and
-    // surrounding actions do not determine whether its join is removed.
     SPRINT csr145_nl ~%MNL%?%LNL%~
     REPLACE_EVALUATE CASE_INSENSITIVE ~^IF%csr145_nl%\(\([ %TAB%]+[^%WNL%]*%csr145_nl%\|THEN%csr145_nl%\)*\)END~ BEGIN
       SPRINT csr145_block ~%MATCH0%~
@@ -41,3 +27,19 @@ COPY_EXISTING ~bdintro.bcs~ ~override~
   END
 BUT_ONLY
 END ELSE BEGIN PRINT ~#145: BDINTRO is absent; its unwanted automatic joins are already unavailable.~ END
+
+ACTION_IF FILE_EXISTS_IN_GAME ~bd0120.bcs~ BEGIN
+COPY_EXISTING ~bd0120.bcs~ ~override~
+  DECOMPILE_AND_PATCH BEGIN
+    SPRINT csr145_nl ~%MNL%?%LNL%~
+    REPLACE_EVALUATE CASE_INSENSITIVE ~^IF%csr145_nl%\(\([ %TAB%]+[^%WNL%]*%csr145_nl%\|THEN%csr145_nl%\)*\)END~ BEGIN
+      SPRINT csr145_block ~%MATCH0%~
+      PATCH_IF (~%csr145_block%~ STRING_CONTAINS_REGEXP ~Global("SOD_fromimport","GLOBAL",0)~ = 0)
+        AND (~%csr145_block%~ STRING_CONTAINS_REGEXP ~SetGlobal("bd_plot","global",1)~ = 0)
+        AND (~%csr145_block%~ STRING_CONTAINS_REGEXP ~CreateCreature(~ = 0) BEGIN
+        SPRINT csr145_block ~~
+      END
+    END ~%csr145_block%~
+  END
+BUT_ONLY
+END

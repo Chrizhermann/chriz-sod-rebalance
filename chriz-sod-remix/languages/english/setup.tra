@@ -87,7 +87,7 @@ Weight: %csr256_bwoosh_weight%~
 @1006 = ~Extra Challenge - optional encounter additions~
 
 @9000 = ~Siege of Dragonspear content not found in this game (loose BD* files required - SoD, or EET with SoD imported).~
-@910 = ~Offer to skip SoD at palace arrival (EET, experimental)~
+@910 = ~Offer to skip SoD after BG1 (EET, optional)~
 @9001 = ~This repair requires EET's complete SoD-to-BG2 handoff resources.~
 
 @28502 = ~Shapeshift: Natural Form~

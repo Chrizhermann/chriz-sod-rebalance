@@ -14,12 +14,13 @@ SetGlobal("CSR177_REPORT","GLOBAL",1)
 EraseJournalEntry(%csr177_done%)
 EraseJournalEntry(%csr177_pending%)
 AddJournalEntry(%csr177_complete%,QUEST_DONE)
-AddXPObject(Player1,22000)
-AddXPObject(Player2,22000)
-AddXPObject(Player3,22000)
-AddXPObject(Player4,22000)
-AddXPObject(Player5,22000)
-AddXPObject(Player6,22000)~ EXIT
+ApplySpellRES("csrxp175",Player1)
+ApplySpellRES("csrxp175",Player2)
+ApplySpellRES("csrxp175",Player3)
+ApplySpellRES("csrxp175",Player4)
+ApplySpellRES("csrxp175",Player5)
+ApplySpellRES("csrxp175",Player6)
+DisplayStringNoName(Player1,@17707)~ EXIT
 END
 END
 
@@ -31,11 +32,12 @@ SetGlobal("CSR177_REPORT","GLOBAL",1)
 EraseJournalEntry(%csr177_done%)
 EraseJournalEntry(%csr177_pending%)
 AddJournalEntry(%csr177_complete%,QUEST_DONE)
-AddXPObject(Player1,22000)
-AddXPObject(Player2,22000)
-AddXPObject(Player3,22000)
-AddXPObject(Player4,22000)
-AddXPObject(Player5,22000)
-AddXPObject(Player6,22000)
+ApplySpellRES("csrxp175",Player1)
+ApplySpellRES("csrxp175",Player2)
+ApplySpellRES("csrxp175",Player3)
+ApplySpellRES("csrxp175",Player4)
+ApplySpellRES("csrxp175",Player5)
+ApplySpellRES("csrxp175",Player6)
+DisplayStringNoName(Player1,@17707)
 DestroySelf()~
 END
