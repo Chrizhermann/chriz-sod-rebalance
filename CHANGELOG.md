@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.20 - 2026-12-28
+
+- **256, 257 — Live-switchable Boareskyr bridge mage sequencers (`comp256_ai.tpa`):**
+  Gates both `challenge == 1` `CSR256_SEQUENCE` blocks (payload reservation and
+  firing) in `CSR26FMX.BCS` and `CSR26CMX.BCS` on
+  `!Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)`. Setting
+  `CBR_CHM_BRIDGE_SEQ_OFF` to `1` lets both Insane mages fall through cleanly
+  to their ordinary spell priority blocks bidirectionally without swapping
+  scripts, enabling *Adventurer's Run (Silver)* and live Challenge Mode toggles.
+
 ## v0.6.19 - 2026-12-28
 
 - **140, 145, 160:** True direct start in the Ducal Palace bedroom (`BD0103`) —

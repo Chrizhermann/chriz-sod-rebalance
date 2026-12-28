@@ -43,57 +43,528 @@ END
 ~
 END
 
+// Checks whether target_res is used by any ordinary opening-prep or combat
+// block on this mage role (static role spell list, never incoming .CRE counts).
+DEFINE_ACTION_FUNCTION csr256_res_is_ordinary
+  STR_VAR role=~fire~ target_res=~~
+  RET ordinary
+BEGIN
+  OUTER_SET ordinary = 0
+  ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
+    ACTION_FOR_EACH key IN stoneskin mirrorimage shield fireshield protfire haste breach fireball flamearrow magicmissile BEGIN
+      OUTER_SPRINT r EVAL ~%csr256_%key%_res%~
+      ACTION_IF (~%r%~ STRING_EQUAL_CASE ~%target_res%~) BEGIN
+        OUTER_SET ordinary = 1
+      END
+    END
+  END ELSE BEGIN
+    ACTION_FOR_EACH key IN stoneskin mirrorimage shield spiritarmor minordeflect breach malison slow glitterdust grease magicmissile BEGIN
+      OUTER_SPRINT r EVAL ~%csr256_%key%_res%~
+      ACTION_IF (~%r%~ STRING_EQUAL_CASE ~%target_res%~) BEGIN
+        OUTER_SET ordinary = 1
+      END
+    END
+  END
+END
+
+// Returns live-escrow metadata for a given spell resource:
+// - seq_overlap: 1 if res matches any sequencer slot (keeps it out of fast-path prep)
+// - esc_var: LOCALS escrow counter holding removed ordinary-eligible copies (or empty)
+// - dup_guard: ordinary HaveSpellRES guard blocking steals mid-probe (states 0/4/5)
+DEFINE_ACTION_FUNCTION csr256_seq_slot_meta
+  INT_VAR
+    enabled=0
+    dup_active=0
+    dup_req3=0
+  STR_VAR
+    res=~~
+    seq_first=~~
+    seq_second=~~
+    sequencer_res=~~
+    dup_res=~~
+    other_res=~~
+    esc1_var=~~
+    esc2_var=~~
+    escs_var=~~
+    edup_var=~~
+    eoth_var=~~
+  RET seq_overlap esc_var dup_guard
+BEGIN
+  OUTER_SET seq_overlap = 0
+  OUTER_SPRINT esc_var ~~
+  OUTER_SPRINT dup_guard ~~
+  ACTION_IF enabled AND (
+    (~%res%~ STRING_EQUAL_CASE ~%seq_first%~) OR
+    (~%res%~ STRING_EQUAL_CASE ~%seq_second%~) OR
+    (~%res%~ STRING_EQUAL_CASE ~%sequencer_res%~)
+  ) BEGIN
+    OUTER_SET seq_overlap = 1
+    ACTION_IF dup_active BEGIN
+      ACTION_IF dup_req3 BEGIN
+        ACTION_IF (~%res%~ STRING_EQUAL_CASE ~%dup_res%~) BEGIN
+          OUTER_SPRINT esc_var ~%edup_var%~
+          OUTER_SPRINT dup_guard ~  OR(5)
+    Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+    !DifficultyGT(HARD)
+    Global("CSR256_SEQUENCE","LOCALS",1)
+    Global("CSR256_SEQUENCE","LOCALS",2)
+    Global("CSR256_SEQUENCE","LOCALS",3)
+~
+        END
+      END ELSE BEGIN
+        ACTION_IF (~%res%~ STRING_EQUAL_CASE ~%dup_res%~) BEGIN
+          OUTER_SPRINT esc_var ~%edup_var%~
+          OUTER_SPRINT dup_guard ~  OR(6)
+    Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+    !DifficultyGT(HARD)
+    Global("CSR256_SEQUENCE","LOCALS",1)
+    Global("CSR256_SEQUENCE","LOCALS",2)
+    Global("CSR256_SEQUENCE","LOCALS",3)
+    !HaveSpellRES("%other_res%")
+~
+        END ELSE ACTION_IF (~%res%~ STRING_EQUAL_CASE ~%other_res%~) BEGIN
+          OUTER_SPRINT esc_var ~%eoth_var%~
+          OUTER_SPRINT dup_guard ~  OR(6)
+    Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+    !DifficultyGT(HARD)
+    Global("CSR256_SEQUENCE","LOCALS",1)
+    Global("CSR256_SEQUENCE","LOCALS",2)
+    Global("CSR256_SEQUENCE","LOCALS",3)
+    !HaveSpellRES("%dup_res%")
+~
+        END
+      END
+    END ELSE BEGIN
+      ACTION_IF (~%res%~ STRING_EQUAL_CASE ~%seq_first%~) BEGIN
+        OUTER_SPRINT esc_var ~%esc1_var%~
+      END ELSE ACTION_IF (~%res%~ STRING_EQUAL_CASE ~%seq_second%~) BEGIN
+        OUTER_SPRINT esc_var ~%esc2_var%~
+      END ELSE ACTION_IF (~%res%~ STRING_EQUAL_CASE ~%sequencer_res%~) BEGIN
+        OUTER_SPRINT esc_var ~%escs_var%~
+      END
+    END
+  END
+END
+
+// Formats the common trigger lines for an escrowed fallback sibling block.
+DEFINE_ACTION_FUNCTION csr256_escrow_trigger
+  STR_VAR res=~~ esc_var=~~
+  RET trigger
+BEGIN
+  OUTER_SPRINT trigger ~  !HaveSpellRES("%res%")
+  OR(3)
+    Global("CSR256_SEQUENCE","LOCALS",2)
+    Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+    !DifficultyGT(HARD)
+  GlobalGT("%esc_var%","LOCALS",0)
+~
+END
+
 DEFINE_ACTION_FUNCTION csr256_build_mage_ai
   INT_VAR challenge=0
   STR_VAR role=~fire~
   RET script
 BEGIN
   OUTER_SPRINT script ~~
+  // Resolve sequencer payload slots from static role definitions + SPELL.IDS.
+  // Live runtime escrow removes the required copies on reservation (independent
+  // of incoming .CRE prepared counts), leaving any remaining book entries as
+  // genuine spares and returning ordinary-eligible escrowed copies if sequencers
+  // are disabled, difficulty drops to Hard or below, or a staged probe falls short.
+  OUTER_SPRINT seq_first ~%csr256_malison_res%~
+  OUTER_SPRINT seq_second ~%csr256_slow_res%~
+  OUTER_SET seq_range = csr256_malison_range
+  ACTION_IF (csr256_slow_range < seq_range) BEGIN OUTER_SET seq_range = csr256_slow_range END
+  ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
+    OUTER_SPRINT seq_first ~%csr256_dispel_res%~
+    OUTER_SPRINT seq_second ~%csr256_flamearrow_res%~
+    OUTER_SET seq_range = csr256_dispel_range
+    ACTION_IF (csr256_flamearrow_range < seq_range) BEGIN OUTER_SET seq_range = csr256_flamearrow_range END
+  END
+  OUTER_SET dup_active = 0
+  OUTER_SET dup_req3 = 0
+  OUTER_SET dup_is_payload_pair = 0
+  OUTER_SET dup_ord_count = 0
+  OUTER_SET oth_ord = 0
+  OUTER_SPRINT dup_res ~~
+  OUTER_SPRINT other_res ~~
+  OUTER_SPRINT esc1_var ~~
+  OUTER_SPRINT esc2_var ~~
+  OUTER_SPRINT escs_var ~~
+  OUTER_SPRINT edup_var ~~
+  OUTER_SPRINT eoth_var ~~
+  OUTER_SPRINT seq_reserve_blocks ~~
+  OUTER_SPRINT seq_reserve_esc_actions ~~
+  OUTER_SPRINT seq_fire_zero_actions ~~
+  ACTION_IF challenge BEGIN
+    ACTION_IF (~%seq_first%~ STRING_EQUAL_CASE ~%seq_second%~) AND (~%seq_first%~ STRING_EQUAL_CASE ~%csr256_sequencer_res%~) BEGIN
+      OUTER_SET dup_active = 1
+      OUTER_SET dup_req3 = 1
+      OUTER_SPRINT dup_res ~%seq_first%~
+    END ELSE ACTION_IF (~%seq_first%~ STRING_EQUAL_CASE ~%seq_second%~) BEGIN
+      OUTER_SET dup_active = 1
+      OUTER_SET dup_is_payload_pair = 1
+      OUTER_SPRINT dup_res ~%seq_first%~
+      OUTER_SPRINT other_res ~%csr256_sequencer_res%~
+    END ELSE ACTION_IF (~%seq_first%~ STRING_EQUAL_CASE ~%csr256_sequencer_res%~) BEGIN
+      OUTER_SET dup_active = 1
+      OUTER_SPRINT dup_res ~%seq_first%~
+      OUTER_SPRINT other_res ~%seq_second%~
+    END ELSE ACTION_IF (~%seq_second%~ STRING_EQUAL_CASE ~%csr256_sequencer_res%~) BEGIN
+      OUTER_SET dup_active = 1
+      OUTER_SPRINT dup_res ~%seq_second%~
+      OUTER_SPRINT other_res ~%seq_first%~
+    END
+
+    ACTION_IF dup_active BEGIN
+      ACTION_IF dup_req3 OR dup_is_payload_pair BEGIN
+        LAF csr256_res_is_ordinary STR_VAR role target_res=EVAL ~%dup_res%~ RET dup_is_ord=ordinary END
+        ACTION_IF dup_is_ord BEGIN
+          ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
+            // Fire's Dispel/Remove Magic and Sequencer slots remain sequencer-only;
+            // Flame Arrow contributes one ordinary-eligible payload slot.
+            OUTER_SET dup_ord_count = 1
+          END ELSE BEGIN
+            // Control's Greater Malison and Slow are both ordinary-eligible.
+            OUTER_SET dup_ord_count = 2
+          END
+        END
+        ACTION_IF NOT dup_req3 BEGIN
+          LAF csr256_res_is_ordinary STR_VAR role target_res=EVAL ~%other_res%~ RET oth_ord=ordinary END
+        END
+      END ELSE BEGIN
+        LAF csr256_res_is_ordinary STR_VAR role target_res=EVAL ~%dup_res%~ RET dup_ord_count=ordinary END
+        LAF csr256_res_is_ordinary STR_VAR role target_res=EVAL ~%other_res%~ RET oth_ord=ordinary END
+      END
+      ACTION_IF (dup_ord_count > 0) BEGIN
+        OUTER_SPRINT edup_var ~CSR256_EDUP~
+        OUTER_SPRINT seq_fire_zero_actions ~%seq_fire_zero_actions%    SetGlobal("CSR256_EDUP","LOCALS",0)
+~
+      END
+      ACTION_IF (oth_ord > 0) BEGIN
+        OUTER_SPRINT eoth_var ~CSR256_EOTH~
+        OUTER_SPRINT seq_fire_zero_actions ~%seq_fire_zero_actions%    SetGlobal("CSR256_EOTH","LOCALS",0)
+~
+      END
+    END ELSE BEGIN
+      LAF csr256_res_is_ordinary STR_VAR role target_res=EVAL ~%seq_first%~ RET ord1=ordinary END
+      LAF csr256_res_is_ordinary STR_VAR role target_res=EVAL ~%seq_second%~ RET ord2=ordinary END
+      LAF csr256_res_is_ordinary STR_VAR role target_res=EVAL ~%csr256_sequencer_res%~ RET ords=ordinary END
+      ACTION_IF ord1 BEGIN
+        OUTER_SPRINT esc1_var ~CSR256_ESC1~
+        OUTER_SPRINT seq_reserve_esc_actions ~%seq_reserve_esc_actions%    SetGlobal("CSR256_ESC1","LOCALS",1)
+~
+        OUTER_SPRINT seq_fire_zero_actions ~%seq_fire_zero_actions%    SetGlobal("CSR256_ESC1","LOCALS",0)
+~
+      END
+      ACTION_IF ord2 BEGIN
+        OUTER_SPRINT esc2_var ~CSR256_ESC2~
+        OUTER_SPRINT seq_reserve_esc_actions ~%seq_reserve_esc_actions%    SetGlobal("CSR256_ESC2","LOCALS",1)
+~
+        OUTER_SPRINT seq_fire_zero_actions ~%seq_fire_zero_actions%    SetGlobal("CSR256_ESC2","LOCALS",0)
+~
+      END
+      ACTION_IF ords BEGIN
+        OUTER_SPRINT escs_var ~CSR256_ESCS~
+        OUTER_SPRINT seq_reserve_esc_actions ~%seq_reserve_esc_actions%    SetGlobal("CSR256_ESCS","LOCALS",1)
+~
+        OUTER_SPRINT seq_fire_zero_actions ~%seq_fire_zero_actions%    SetGlobal("CSR256_ESCS","LOCALS",0)
+~
+      END
+    END
+  END
+
+  OUTER_SPRINT prep_stage ~  AreaCheck("BD2000")
+  Allegiance(Myself,ENEMY)
+  OR(2)
+    Global("CSR256_STAGE","BD2000",1)
+    Global("CSR256_STAGE","BD2000",2)
+~
+
+  // The optional challenge owns sequencers; regular Insane keeps all other AI.
+  // Live escrow runs BEFORE opening prep, Fire's Haste, defenses, Breach, and
+  // ordinary offense so required copies are immediately removed from the live
+  // spellbook and any remaining copies are genuine spares.
+  ACTION_IF challenge BEGIN
+    ACTION_IF dup_active BEGIN
+      OUTER_SPRINT step0_esc_action ~~
+      OUTER_SPRINT step4_inc_action ~~
+      OUTER_SPRINT final_esc_actions ~~
+      ACTION_IF (dup_ord_count > 0) BEGIN
+        OUTER_SPRINT step0_esc_action ~    SetGlobal("CSR256_EDUP","LOCALS",1)
+~
+        OUTER_SPRINT final_esc_actions ~%final_esc_actions%    SetGlobal("CSR256_EDUP","LOCALS",%dup_ord_count%)
+~
+        ACTION_IF (dup_ord_count = 2) BEGIN
+          OUTER_SPRINT step4_inc_action ~    IncrementGlobal("CSR256_EDUP","LOCALS",1)
+~
+        END
+      END
+      ACTION_IF (oth_ord > 0) BEGIN
+        OUTER_SPRINT final_esc_actions ~%final_esc_actions%    SetGlobal("CSR256_EOTH","LOCALS",1)
+~
+      END
+      ACTION_IF dup_req3 BEGIN
+        // Staged multiplicity probe for 3 identical slots: 0 -> 4 -> 5 -> 3.
+        // Shortfall/cancel blocks sit above advance blocks without Continue()
+        // on advances so SetGlobal commits before any ordinary block runs.
+        OUTER_SPRINT seq_reserve_blocks ~IF
+%prep_stage%  Global("CSR256_SEQUENCE","LOCALS",5)
+  OR(3)
+    Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+    !DifficultyGT(HARD)
+    !HaveSpellRES("%dup_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+END
+
+IF
+%prep_stage%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+  Global("CSR256_SEQUENCE","LOCALS",5)
+  HaveSpellRES("%dup_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",3)
+    RemoveSpellRES("%dup_res%")
+%final_esc_actions%END
+
+IF
+%prep_stage%  Global("CSR256_SEQUENCE","LOCALS",4)
+  OR(3)
+    Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+    !DifficultyGT(HARD)
+    !HaveSpellRES("%dup_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+END
+
+IF
+%prep_stage%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+  Global("CSR256_SEQUENCE","LOCALS",4)
+  HaveSpellRES("%dup_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",5)
+    RemoveSpellRES("%dup_res%")
+%step4_inc_action%END
+
+IF
+%prep_stage%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+  Global("CSR256_SEQUENCE","LOCALS",0)
+  HaveSpellRES("%dup_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",4)
+    RemoveSpellRES("%dup_res%")
+%step0_esc_action%END
+
+~
+      END ELSE BEGIN
+        // Staged multiplicity probe for 2 aliased slots + 1 distinct: 0 -> 4 -> 3.
+        // other_res is removed only on 4 -> 3, so shortfall at state 4 never strands it.
+        OUTER_SPRINT seq_reserve_blocks ~IF
+%prep_stage%  Global("CSR256_SEQUENCE","LOCALS",4)
+  OR(4)
+    Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+    !DifficultyGT(HARD)
+    !HaveSpellRES("%dup_res%")
+    !HaveSpellRES("%other_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+END
+
+IF
+%prep_stage%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+  Global("CSR256_SEQUENCE","LOCALS",4)
+  HaveSpellRES("%dup_res%")
+  HaveSpellRES("%other_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",3)
+    RemoveSpellRES("%dup_res%")
+    RemoveSpellRES("%other_res%")
+%final_esc_actions%END
+
+IF
+%prep_stage%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+  Global("CSR256_SEQUENCE","LOCALS",0)
+  HaveSpellRES("%dup_res%")
+  HaveSpellRES("%other_res%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",4)
+    RemoveSpellRES("%dup_res%")
+%step0_esc_action%END
+
+~
+      END
+    END ELSE BEGIN
+      // Distinct slots: immediately escrow all 3 required copies in state 3
+      // (distinct from legacy v0.6.19 already-paid state 1).
+      OUTER_SPRINT seq_reserve_blocks ~IF
+%prep_stage%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+  Global("CSR256_SEQUENCE","LOCALS",0)
+  HaveSpellRES("%csr256_sequencer_res%")
+  HaveSpellRES("%seq_first%")
+  HaveSpellRES("%seq_second%")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",3)
+    RemoveSpellRES("%csr256_sequencer_res%")
+    RemoveSpellRES("%seq_first%")
+    RemoveSpellRES("%seq_second%")
+%seq_reserve_esc_actions%END
+
+~
+    END
+  END
+
   OUTER_SPRINT prep_checks ~~
   OUTER_SPRINT prep_actions ~~
-  ACTION_FOR_EACH key IN stoneskin mirrorimage shield BEGIN
+  OUTER_SPRINT prep_inline_fallback_blocks ~~
+  OUTER_SET prep_inline_idx = 0
+  OUTER_SPRINT prep_split_blocks ~~
+  OUTER_SET prep_split_idx = 0
+  ACTION_CLEAR_ARRAY csr256_prep_seen
+  ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
+    OUTER_SPRINT csr256_extra1_res ~%csr256_fireshield_res%~
+    OUTER_SPRINT csr256_extra2_res ~%csr256_protfire_res%~
+  END ELSE BEGIN
+    OUTER_SPRINT csr256_extra1_res ~%csr256_spiritarmor_res%~
+    OUTER_SPRINT csr256_extra2_res ~%csr256_minordeflect_res%~
+  END
+  // Keep the first occurrence of each distinct resref inline in the fast-path
+  // CSR256_PREP block only when it does not overlap a sequencer slot. Also
+  // generate an unconditional CSR256_PFALL fallback + per-buff CSR256_PI<n>
+  // blocks so a missing or unprepared opening buff never locks out the rest of
+  // opening preparation or combat AI. Move static duplicate resrefs and any
+  // sequencer-overlapping spells into individual CSR256_PP<n> blocks without
+  // Continue() so each cast re-checks HaveSpellRES (plus any dup probe guard
+  // and escrowed sibling fallback).
+  ACTION_FOR_EACH key IN stoneskin mirrorimage shield extra1 extra2 BEGIN
     OUTER_SPRINT res EVAL ~%csr256_%key%_res%~
-    OUTER_SPRINT prep_checks ~%prep_checks%  HaveSpellRES("%res%")
+    OUTER_SPRINT res_key ~%res%~
+    ACTION_TO_UPPER res_key
+    LAF csr256_seq_slot_meta
+      INT_VAR enabled=challenge dup_active dup_req3
+      STR_VAR
+        res seq_first seq_second sequencer_res=EVAL ~%csr256_sequencer_res%~
+        dup_res other_res esc1_var esc2_var escs_var edup_var eoth_var
+      RET prep_seq_overlap=seq_overlap prep_esc_var=esc_var prep_dup_guard=dup_guard
+    END
+    OUTER_SET already_seen = VARIABLE_IS_SET $csr256_prep_seen(~%res_key%~)
+    ACTION_IF (NOT already_seen) AND (prep_seq_overlap = 0) BEGIN
+      OUTER_SET $csr256_prep_seen(~%res_key%~) = 1
+      OUTER_SET prep_inline_idx += 1
+      OUTER_SPRINT prep_checks ~%prep_checks%  HaveSpellRES("%res%")
 ~
-    OUTER_SPRINT prep_actions ~%prep_actions%    ReallyForceSpellRES("%res%",Myself)
+      OUTER_SPRINT prep_actions ~%prep_actions%    ReallyForceSpellRES("%res%",Myself)
     RemoveSpellRES("%res%")
 ~
-  END
-  ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
-    OUTER_SPRINT extra1 ~%csr256_fireshield_res%~
-    OUTER_SPRINT extra2 ~%csr256_protfire_res%~
-  END ELSE BEGIN
-    OUTER_SPRINT extra1 ~%csr256_spiritarmor_res%~
-    OUTER_SPRINT extra2 ~%csr256_minordeflect_res%~
+      OUTER_SPRINT prep_inline_fallback_blocks ~%prep_inline_fallback_blocks%IF
+%prep_stage%  Global("CSR256_PREP","LOCALS",1)
+  Global("CSR256_PFALL","LOCALS",1)
+  Global("CSR256_PI%prep_inline_idx%","LOCALS",0)
+  HaveSpellRES("%res%")
+  CheckStatLT(Myself,60,SPELLFAILUREMAGE)
+  !StateCheck(Myself,STATE_SILENCED)
+  !StateCheck(Myself,-2146426835)
+THEN
+  RESPONSE #100
+    SetInterrupt(FALSE)
+    SetGlobal("CSR256_PI%prep_inline_idx%","LOCALS",1)
+    ReallyForceSpellRES("%res%",Myself)
+    RemoveSpellRES("%res%")
+    SetInterrupt(TRUE)
+END
+
+~
+    END ELSE BEGIN
+      OUTER_SET prep_split_idx += 1
+      OUTER_SPRINT prep_split_blocks ~%prep_split_blocks%IF
+%prep_stage%  Global("CSR256_PREP","LOCALS",1)
+  Global("CSR256_PSPLIT","LOCALS",1)
+  Global("CSR256_PP%prep_split_idx%","LOCALS",0)
+  HaveSpellRES("%res%")
+  CheckStatLT(Myself,60,SPELLFAILUREMAGE)
+  !StateCheck(Myself,STATE_SILENCED)
+  !StateCheck(Myself,-2146426835)
+%prep_dup_guard%THEN
+  RESPONSE #100
+    SetInterrupt(FALSE)
+    SetGlobal("CSR256_PP%prep_split_idx%","LOCALS",1)
+    ReallyForceSpellRES("%res%",Myself)
+    RemoveSpellRES("%res%")
+    SetInterrupt(TRUE)
+END
+
+~
+      ACTION_IF NOT (~%prep_esc_var%~ STRING_EQUAL ~~) BEGIN
+        LAF csr256_escrow_trigger STR_VAR res esc_var=EVAL ~%prep_esc_var%~ RET esc_trig=trigger END
+        OUTER_SPRINT prep_split_blocks ~%prep_split_blocks%IF
+%prep_stage%  Global("CSR256_PREP","LOCALS",1)
+  Global("CSR256_PSPLIT","LOCALS",1)
+  Global("CSR256_PP%prep_split_idx%","LOCALS",0)
+%esc_trig%  CheckStatLT(Myself,60,SPELLFAILUREMAGE)
+  !StateCheck(Myself,STATE_SILENCED)
+  !StateCheck(Myself,-2146426835)
+THEN
+  RESPONSE #100
+    SetInterrupt(FALSE)
+    SetGlobal("CSR256_PP%prep_split_idx%","LOCALS",1)
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+    IncrementGlobal("%prep_esc_var%","LOCALS",-1)
+    ReallyForceSpellRES("%res%",Myself)
+    SetInterrupt(TRUE)
+END
+
+~
+      END
+    END
   END
   // Opening casts retain caster level and explicitly spend one original each.
   // IESDP actions 181/147: ReallyForceSpell is instant; RemoveSpell removes
   // one memorized instance. ApplySpell would wrongly use the lowest ability.
   // https://gibberlings3.github.io/iesdp/scripting/actions/bgeeactions.htm#147
   // SetInterrupt is restored in this same action list; ordinary combat uses Spell.
-  OUTER_SPRINT script ~IF
-  AreaCheck("BD2000")
-  Allegiance(Myself,ENEMY)
-  OR(2)
-    Global("CSR256_STAGE","BD2000",1)
-    Global("CSR256_STAGE","BD2000",2)
-  Global("CSR256_PREP","LOCALS",0)
-%prep_checks%  HaveSpellRES("%extra1%")
-  HaveSpellRES("%extra2%")
+  // Omit Continue() so CSR256_PREP commits before any fallback or combat block.
+  OUTER_SPRINT prep_fallback_section ~~
+  ACTION_IF (prep_inline_idx > 0) BEGIN
+    OUTER_SPRINT prep_fallback_section ~IF
+%prep_stage%  Global("CSR256_PREP","LOCALS",0)
 THEN
   RESPONSE #100
     SetInterrupt(FALSE)
     SetGlobal("CSR256_PREP","LOCALS",1)
+    SetGlobal("CSR256_PSPLIT","LOCALS",1)
+    SetGlobal("CSR256_PFALL","LOCALS",1)
     SaveObjectLocation("LOCALS","CSR256_HOME",Myself)
-%prep_actions%    ReallyForceSpellRES("%extra1%",Myself)
-    RemoveSpellRES("%extra1%")
-    ReallyForceSpellRES("%extra2%",Myself)
-    RemoveSpellRES("%extra2%")
     SetInterrupt(TRUE)
-    Continue()
 END
 
-~
+%prep_inline_fallback_blocks%~
+  END
+  OUTER_SPRINT script ~%seq_reserve_blocks%IF
+%prep_stage%  Global("CSR256_PREP","LOCALS",0)
+%prep_checks%THEN
+  RESPONSE #100
+    SetInterrupt(FALSE)
+    SetGlobal("CSR256_PREP","LOCALS",1)
+    SetGlobal("CSR256_PSPLIT","LOCALS",1)
+    SaveObjectLocation("LOCALS","CSR256_HOME",Myself)
+%prep_actions%    SetInterrupt(TRUE)
+END
+
+%prep_fallback_section%%prep_split_blocks%~
   OUTER_SPRINT combat ~  AreaCheck("BD2000")
   Allegiance(Myself,ENEMY)
   Global("CSR256_STAGE","BD2000",2)
@@ -102,6 +573,7 @@ END
   OUTER_SPRINT casting ~%combat%  !GlobalTimerNotExpired("CSR256_CAST","LOCALS")
   CheckStatLT(Myself,60,SPELLFAILUREMAGE)
   !StateCheck(Myself,STATE_SILENCED)
+  !StateCheck(Myself,-2146426835)
 ~
   ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
     // Cast on first enemy sight, not at spawn while the party is preparing.
@@ -109,6 +581,16 @@ END
     // Range 5 is a conservative cluster inside vanilla/SR Haste's area. Using
     // the owned fresh group plus this one-attempt guard avoids SR's absent
     // STATE_HASTED and its non-unique PRIORITY_DISPEL spell-state marker.
+    LAF csr256_seq_slot_meta
+      INT_VAR enabled=challenge dup_active dup_req3
+      STR_VAR
+        res=EVAL ~%csr256_haste_res%~
+        seq_first seq_second sequencer_res=EVAL ~%csr256_sequencer_res%~
+        dup_res other_res esc1_var esc2_var escs_var edup_var eoth_var
+      RET haste_seq_overlap=seq_overlap haste_esc_var=esc_var haste_dup_guard=dup_guard
+    END
+    // Drop Continue() on opening Haste so deferred CSR256_HASTE applies before
+    // the next block pass, preventing two same-pass forced Haste casts.
     ACTION_FOR_EACH ally IN CSR256F1 CSR256F2 CSR256E1 CSR256E2 BEGIN
       ACTION_FOR_EACH buddy IN CSR256G1 CSR256G2 CSR256E1 CSR256E2 CSR256F1 CSR256F2 BEGIN
         ACTION_IF NOT (~%ally%~ STRING_EQUAL ~%buddy%~) BEGIN
@@ -116,7 +598,10 @@ END
 %combat%  Global("CSR256_HASTE","LOCALS",0)
   See(NearestEnemyOf(Myself))
   HaveSpellRES("%csr256_haste_res%")
-  Exists("%ally%")
+  CheckStatLT(Myself,60,SPELLFAILUREMAGE)
+  !StateCheck(Myself,STATE_SILENCED)
+  !StateCheck(Myself,-2146426835)
+%haste_dup_guard%  Exists("%ally%")
   HPGT("%ally%",0)
   Allegiance("%ally%",ENEMY)
   InMyArea("%ally%")
@@ -133,47 +618,44 @@ THEN
     ReallyForceSpellRES("%csr256_haste_res%","%ally%")
     RemoveSpellRES("%csr256_haste_res%")
     SetInterrupt(TRUE)
-    Continue()
 END
 
 ~
+          ACTION_IF NOT (~%haste_esc_var%~ STRING_EQUAL ~~) BEGIN
+            LAF csr256_escrow_trigger STR_VAR res=EVAL ~%csr256_haste_res%~ esc_var=EVAL ~%haste_esc_var%~ RET esc_trig=trigger END
+            OUTER_SPRINT script ~%script%IF
+%combat%  Global("CSR256_HASTE","LOCALS",0)
+  See(NearestEnemyOf(Myself))
+%esc_trig%  CheckStatLT(Myself,60,SPELLFAILUREMAGE)
+  !StateCheck(Myself,STATE_SILENCED)
+  !StateCheck(Myself,-2146426835)
+  Exists("%ally%")
+  HPGT("%ally%",0)
+  Allegiance("%ally%",ENEMY)
+  InMyArea("%ally%")
+  Range("%ally%",%csr256_haste_range%)
+  Exists("%buddy%")
+  HPGT("%buddy%",0)
+  Allegiance("%buddy%",ENEMY)
+  InMyArea("%buddy%")
+  TriggerOverride("%ally%",Range("%buddy%",%csr256_haste_cluster%))
+THEN
+  RESPONSE #100
+    SetInterrupt(FALSE)
+    SetGlobal("CSR256_HASTE","LOCALS",1)
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+    IncrementGlobal("%haste_esc_var%","LOCALS",-1)
+    ReallyForceSpellRES("%csr256_haste_res%","%ally%")
+    SetInterrupt(TRUE)
+END
+
+~
+          END
         END
       END
     END
   END
 
-  // The optional challenge owns sequencers; regular Insane keeps all other AI.
-  ACTION_IF challenge BEGIN
-  // Insane variants are level14 and have one seventh-level preparation slot.
-  // Reserve the complete two-spell payload before any ordinary offense can use
-  // those copies. Stored charges survive save/reload in a local variable.
-  OUTER_SPRINT seq_first ~%csr256_malison_res%~
-  OUTER_SPRINT seq_second ~%csr256_slow_res%~
-  OUTER_SET seq_range = csr256_malison_range
-  ACTION_IF (csr256_slow_range < seq_range) BEGIN OUTER_SET seq_range = csr256_slow_range END
-  ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
-    OUTER_SPRINT seq_first ~%csr256_dispel_res%~
-    OUTER_SPRINT seq_second ~%csr256_flamearrow_res%~
-    OUTER_SET seq_range = csr256_dispel_range
-    ACTION_IF (csr256_flamearrow_range < seq_range) BEGIN OUTER_SET seq_range = csr256_flamearrow_range END
-  END
-  OUTER_SPRINT script ~%script%IF
-%combat%  DifficultyGT(HARD)
-  Global("CSR256_SEQUENCE","LOCALS",0)
-  HaveSpellRES("%csr256_sequencer_res%")
-  HaveSpellRES("%seq_first%")
-  HaveSpellRES("%seq_second%")
-THEN
-  RESPONSE #100
-    SetGlobal("CSR256_SEQUENCE","LOCALS",1)
-    RemoveSpellRES("%csr256_sequencer_res%")
-    RemoveSpellRES("%seq_first%")
-    RemoveSpellRES("%seq_second%")
-    Continue()
-END
-
-~
-  END
   LAF csr256_group_awareness RET awareness END
   OUTER_SPRINT script ~%script%%awareness%~
 
@@ -193,6 +675,13 @@ END
 ~
   ACTION_FOR_EACH key IN stoneskin mirrorimage BEGIN
     OUTER_SPRINT res EVAL ~%csr256_%key%_res%~
+    LAF csr256_seq_slot_meta
+      INT_VAR enabled=challenge dup_active dup_req3
+      STR_VAR
+        res seq_first seq_second sequencer_res=EVAL ~%csr256_sequencer_res%~
+        dup_res other_res esc1_var esc2_var escs_var edup_var eoth_var
+      RET def_seq_overlap=seq_overlap def_esc_var=esc_var def_dup_guard=dup_guard
+    END
     OUTER_SPRINT missing ~~
     ACTION_IF (~%key%~ STRING_EQUAL ~mirrorimage~) BEGIN
       OUTER_SPRINT missing ~  !StateCheck(Myself,STATE_MIRRORIMAGE)
@@ -205,7 +694,7 @@ END
   Range(NearestEnemyOf(Myself),5)
   CheckStatLT(Myself,2,STONESKINS)
   !CheckStatGT(Myself,0,WIZARD_PROTECTION_FROM_MAGIC_WEAPONS)
-%missing%THEN
+%missing%%def_dup_guard%THEN
   RESPONSE #100
     SetGlobalTimer("CSR256_CAST","LOCALS",6)
     SetGlobalTimer("CSR256_REDEFEND","LOCALS",7)
@@ -213,11 +702,55 @@ END
 END
 
 ~
+    ACTION_IF NOT (~%def_esc_var%~ STRING_EQUAL ~~) BEGIN
+      LAF csr256_escrow_trigger STR_VAR res esc_var=EVAL ~%def_esc_var%~ RET esc_trig=trigger END
+      OUTER_SPRINT script ~%script%IF
+%casting%%esc_trig%  !GlobalTimerNotExpired("CSR256_REDEFEND","LOCALS")
+  See(NearestEnemyOf(Myself))
+  Range(NearestEnemyOf(Myself),5)
+  CheckStatLT(Myself,2,STONESKINS)
+  !CheckStatGT(Myself,0,WIZARD_PROTECTION_FROM_MAGIC_WEAPONS)
+%missing%THEN
+  RESPONSE #100
+    SetGlobalTimer("CSR256_CAST","LOCALS",6)
+    SetGlobalTimer("CSR256_REDEFEND","LOCALS",7)
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+    IncrementGlobal("%def_esc_var%","LOCALS",-1)
+    SpellNoDecRES("%res%",Myself)
+END
+
+~
+    END
   END
   ACTION_IF (~%role%~ STRING_EQUAL ~control~) BEGIN
+    LAF csr256_seq_slot_meta
+      INT_VAR enabled=challenge dup_active dup_req3
+      STR_VAR
+        res=EVAL ~%csr256_minordeflect_res%~
+        seq_first seq_second sequencer_res=EVAL ~%csr256_sequencer_res%~
+        dup_res other_res esc1_var esc2_var escs_var edup_var eoth_var
+      RET ward_seq_overlap=seq_overlap ward_esc_var=esc_var ward_dup_guard=dup_guard
+    END
     OUTER_SPRINT script ~%script%IF
 %casting%  HaveSpellRES("%csr256_minordeflect_res%")
   !GlobalTimerNotExpired("CSR256_REDEFEND","LOCALS")
+  !CheckStatGT(Myself,0,WIZARD_SPELL_DEFLECTION)
+  See(NearestEnemyOf(Myself))
+  OR(2)
+    !Range(NearestEnemyOf(Myself),5)
+    CheckStatGT(Myself,1,STONESKINS)
+%ward_dup_guard%THEN
+  RESPONSE #100
+    SetGlobalTimer("CSR256_CAST","LOCALS",6)
+    SetGlobalTimer("CSR256_REDEFEND","LOCALS",7)
+    SpellRES("%csr256_minordeflect_res%",Myself)
+END
+
+~
+    ACTION_IF NOT (~%ward_esc_var%~ STRING_EQUAL ~~) BEGIN
+      LAF csr256_escrow_trigger STR_VAR res=EVAL ~%csr256_minordeflect_res%~ esc_var=EVAL ~%ward_esc_var%~ RET esc_trig=trigger END
+      OUTER_SPRINT script ~%script%IF
+%casting%%esc_trig%  !GlobalTimerNotExpired("CSR256_REDEFEND","LOCALS")
   !CheckStatGT(Myself,0,WIZARD_SPELL_DEFLECTION)
   See(NearestEnemyOf(Myself))
   OR(2)
@@ -227,10 +760,13 @@ THEN
   RESPONSE #100
     SetGlobalTimer("CSR256_CAST","LOCALS",6)
     SetGlobalTimer("CSR256_REDEFEND","LOCALS",7)
-    SpellRES("%csr256_minordeflect_res%",Myself)
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+    IncrementGlobal("%ward_esc_var%","LOCALS",-1)
+    SpellNoDecRES("%csr256_minordeflect_res%",Myself)
 END
 
 ~
+    END
   END
   // After urgent defense, return from displacement before ordinary offense.
   // Capture the actual spawn position so revised formation/engine placement
@@ -246,30 +782,58 @@ END
   // SCS 35.21 SequencerManual (caster_definitions.ssl1244-1265) delivers
   // the original spells separately with SmallWait(1), preserving independent
   // saves and spell-specific defenses. No SCS-generated resource is required.
+  // Both state 3 (live escrow) and legacy v0.6.19 state 1 already paid all
+  // three slots, so firing neither checks HaveSpellRES nor removes slots.
   ACTION_IF challenge BEGIN
-  OUTER_FOR (pc=1; pc<=6; ++pc) BEGIN
-    OUTER_SPRINT sequence_safety ~~
-    ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
-      // Flame Arrow targets one opponent, so friendly melee no longer blocks
-      // the opening sequence. Preserve any installed dispel friendly-fire guard.
-      OUTER_SPRINT sequence_safety ~  CheckStatLT(Player%pc%,100,RESISTFIRE)
+    OUTER_SPRINT seq_fire_blocks ~~
+    OUTER_SPRINT seq_legacy_blocks ~~
+    OUTER_FOR (pc=1; pc<=6; ++pc) BEGIN
+      OUTER_SPRINT sequence_safety ~~
+      ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
+        // Flame Arrow targets one opponent, so friendly melee no longer blocks
+        // the opening sequence. Preserve any installed dispel friendly-fire guard.
+        OUTER_SPRINT sequence_safety ~  CheckStatLT(Player%pc%,100,RESISTFIRE)
 ~
-      ACTION_IF csr256_dispel_friends BEGIN
-        OUTER_SET dispel_safety = csr256_dispel_radius + 4
-        ACTION_FOR_EACH friend IN CSR256FM CSR256CM CSR256G1 CSR256G2 CSR256E1 CSR256E2 CSR256F1 CSR256F2 BEGIN
-          OUTER_SPRINT sequence_safety ~%sequence_safety%  OR(3)
+        ACTION_IF csr256_dispel_friends BEGIN
+          OUTER_SET dispel_safety = csr256_dispel_radius + 4
+          ACTION_FOR_EACH friend IN CSR256FM CSR256CM CSR256G1 CSR256G2 CSR256E1 CSR256E2 CSR256F1 CSR256F2 BEGIN
+            OUTER_SPRINT sequence_safety ~%sequence_safety%  OR(3)
     !Exists("%friend%")
     !HPGT("%friend%",0)
     !TriggerOverride("%friend%",Range(Player%pc%,%dispel_safety%))
 ~
+          END
         END
       END
-    END
-    OUTER_SPRINT script ~%script%IF
+      OUTER_SPRINT seq_fire_blocks ~%seq_fire_blocks%IF
 %casting%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
+  Global("CSR256_SEQUENCE","LOCALS",3)
+  HPGT(Myself,0)
+  See(Player%pc%)
+  Allegiance(Player%pc%,PC)
+  HPGT(Player%pc%,0)
+  Range(Player%pc%,%seq_range%)
+  !StateCheck(Player%pc%,0x00400010)
+  !CheckStatGT(Player%pc%,0,SANCTUARY)
+  CheckStatLT(Player%pc%,100,RESISTMAGIC)
+%sequence_safety%THEN
+  RESPONSE #100
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+%seq_fire_zero_actions%    SetGlobalTimer("CSR256_CAST","LOCALS",6)
+    SetInterrupt(FALSE)
+    ReallyForceSpellRES("%seq_first%",Player%pc%)
+    SmallWait(1)
+    ReallyForceSpellRES("%seq_second%",Player%pc%)
+    SetInterrupt(TRUE)
+END
+
+~
+      OUTER_SPRINT seq_legacy_blocks ~%seq_legacy_blocks%IF
+%casting%  DifficultyGT(HARD)
+  !Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)
   Global("CSR256_SEQUENCE","LOCALS",1)
   HPGT(Myself,0)
-  !StateCheck(Myself,-2146426835)
   See(Player%pc%)
   Allegiance(Player%pc%,PC)
   HPGT(Player%pc%,0)
@@ -289,12 +853,21 @@ END
 END
 
 ~
-  END
+    END
+    OUTER_SPRINT script ~%script%%seq_fire_blocks%%seq_legacy_blocks%~
   END
 
   // Breach is reactive, spaced, and checks actual physical/spell protections.
   // Numbered party candidates prevent an unsuitable first PC from starving all
   // other targets; later See()/TriggerOverride() calls cannot redirect the cast.
+  LAF csr256_seq_slot_meta
+    INT_VAR enabled=challenge dup_active dup_req3
+    STR_VAR
+      res=EVAL ~%csr256_breach_res%~
+      seq_first seq_second sequencer_res=EVAL ~%csr256_sequencer_res%~
+      dup_res other_res esc1_var esc2_var escs_var edup_var eoth_var
+    RET breach_seq_overlap=seq_overlap breach_esc_var=esc_var breach_dup_guard=dup_guard
+  END
   OUTER_FOR (pc=1; pc<=6; ++pc) BEGIN
     OUTER_SPRINT script ~%script%IF
 %casting%  HaveSpellRES("%csr256_breach_res%")
@@ -309,7 +882,7 @@ END
   OR(2)
     CheckStatGT(Player%pc%,0,STONESKINS)
     CheckStatGT(Player%pc%,0,WIZARD_PROTECTION_FROM_MAGIC_WEAPONS)
-THEN
+%breach_dup_guard%THEN
   RESPONSE #100
     SetGlobalTimer("CSR256_CAST","LOCALS",6)
     SetGlobalTimer("CSR256_BREACH","LOCALS",12)
@@ -317,6 +890,31 @@ THEN
 END
 
 ~
+    ACTION_IF NOT (~%breach_esc_var%~ STRING_EQUAL ~~) BEGIN
+      LAF csr256_escrow_trigger STR_VAR res=EVAL ~%csr256_breach_res%~ esc_var=EVAL ~%breach_esc_var%~ RET esc_trig=trigger END
+      OUTER_SPRINT script ~%script%IF
+%casting%%esc_trig%  !GlobalTimerNotExpired("CSR256_BREACH","LOCALS")
+  See(Player%pc%)
+  Allegiance(Player%pc%,PC)
+  HPGT(Player%pc%,0)
+  Range(Player%pc%,%csr256_breach_range%)
+  !StateCheck(Player%pc%,0x00400010)
+  !CheckStatGT(Player%pc%,0,SANCTUARY)
+  !CheckStatGT(Player%pc%,0,WIZARD_SPELL_DEFLECTION)
+  OR(2)
+    CheckStatGT(Player%pc%,0,STONESKINS)
+    CheckStatGT(Player%pc%,0,WIZARD_PROTECTION_FROM_MAGIC_WEAPONS)
+THEN
+  RESPONSE #100
+    SetGlobalTimer("CSR256_CAST","LOCALS",6)
+    SetGlobalTimer("CSR256_BREACH","LOCALS",12)
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+    IncrementGlobal("%breach_esc_var%","LOCALS",-1)
+    SpellNoDecRES("%csr256_breach_res%",Player%pc%)
+END
+
+~
+    END
   END
   ACTION_IF (~%role%~ STRING_EQUAL ~fire~) BEGIN
     ACTION_DEFINE_ARRAY offense BEGIN fireball flamearrow magicmissile END
@@ -326,6 +924,14 @@ END
   ACTION_PHP_EACH offense AS unused => key BEGIN
     OUTER_SPRINT res EVAL ~%csr256_%key%_res%~
     OUTER_SPRINT cast_range EVAL ~%csr256_%key%_range%~
+    LAF csr256_seq_slot_meta
+      INT_VAR enabled=challenge dup_active dup_req3
+      STR_VAR
+        res=EVAL ~%res%~
+        seq_first seq_second sequencer_res=EVAL ~%csr256_sequencer_res%~
+        dup_res other_res esc1_var esc2_var escs_var edup_var eoth_var
+      RET off_seq_overlap=seq_overlap off_esc_var=esc_var off_dup_guard=dup_guard
+    END
     OUTER_FOR (pc=1; pc<=6; ++pc) BEGIN
       OUTER_SPRINT conditions ~~
       OUTER_SPRINT extra_actions ~~
@@ -393,13 +999,33 @@ END
   !StateCheck(Player%pc%,0x00400010)
   !CheckStatGT(Player%pc%,0,SANCTUARY)
   CheckStatLT(Player%pc%,100,RESISTMAGIC)
-%conditions%THEN
+%conditions%%off_dup_guard%THEN
   RESPONSE #100
     SetGlobalTimer("CSR256_CAST","LOCALS",6)
 %extra_actions%    SpellRES("%res%",Player%pc%)
 END
 
 ~
+      ACTION_IF NOT (~%off_esc_var%~ STRING_EQUAL ~~) BEGIN
+        LAF csr256_escrow_trigger STR_VAR res esc_var=EVAL ~%off_esc_var%~ RET esc_trig=trigger END
+        OUTER_SPRINT script ~%script%IF
+%casting%%esc_trig%  See(Player%pc%)
+  Allegiance(Player%pc%,PC)
+  HPGT(Player%pc%,0)
+  Range(Player%pc%,%cast_range%)
+  !StateCheck(Player%pc%,0x00400010)
+  !CheckStatGT(Player%pc%,0,SANCTUARY)
+  CheckStatLT(Player%pc%,100,RESISTMAGIC)
+%conditions%THEN
+  RESPONSE #100
+    SetGlobalTimer("CSR256_CAST","LOCALS",6)
+    SetGlobal("CSR256_SEQUENCE","LOCALS",2)
+    IncrementGlobal("%off_esc_var%","LOCALS",-1)
+%extra_actions%    SpellNoDecRES("%res%",Player%pc%)
+END
+
+~
+      END
     END
   END
   OUTER_SPRINT script ~%script%IF
