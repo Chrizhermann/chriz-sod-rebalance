@@ -7,17 +7,24 @@ component. This is INVENTORY, not decisions — decisions live in
 `docs/01-remix-wishlist.md` and `docs/design/`.
 
 Source-of-truth files: `chriz-sod-remix/setup-chriz-sod-remix.tp2` (**49 component
-declarations in seven groups** for v0.6.19),
+declarations in seven groups** for v0.6.20),
 `docs/01-remix-wishlist.md` (scope anchor),
 `docs/design/wave1/`, and `docs/design/chapters/`.
 
 ---
 
-## 1. Implemented in source — v0.6.19
+## 1. Implemented in source — v0.6.20
 
-Release **v0.6.19**. This section describes release source, not a claim
+Release **v0.6.20**. This section describes release source, not a claim
 that every component is installed or natively accepted.
 Isolated Combined playtest results are recorded separately below.
+
+**v0.6.20:** live Challenge Mode toggle support for Boareskyr bridge Insane
+mage sequencers (`256`/`257`) via `CBR_CHM_BRIDGE_SEQ_OFF`, with live runtime
+escrow (`CSR256_SEQUENCE = 3`; staged `0 -> 4 -> [5 ->] 3` for aliased slots),
+escrowed ordinary fallback when disabled or `!DifficultyGT(HARD)`, zero
+dependence on incoming `.CRE` prepared counts, and v0.6.19 legacy state-`1`
+save compatibility.
 
 **v0.6.19:** true direct `BD0103` start (`140`/`145`/`160`), opening palace
 guidance & post-War-Council Korlasz (`150`/`170`/`180`), silent consolidated
@@ -170,7 +177,7 @@ BD7000 and set `csr_treasure_removed=1`. Its selection depends on the player's p
 
 | # | Feature | What it does | Deps |
 |---|---------|--------------|------|
-| 257 | Insane bridge sequencers (optional) | Adds fire Dispel Magic with SR / Remove Magic without SR then Flame Arrow, and earth Greater Malison then Slow. Changes only the two Insane mage AI pointers; stats, spellbooks, roster, Haste and world setup stay identical. Regular AI can use the spells as ordinary casts. | REQUIRE current256 resources; before new bridge actors spawn |
+| 257 | Insane bridge sequencers (optional) | Adds fire Dispel Magic with SR / Remove Magic without SR then Flame Arrow, and earth Greater Malison then Slow. Recompiles `CSR26FMX.BCS` and `CSR26CMX.BCS`, updates the two Insane mage AI pointers, and rebuilds missing `CSR26FMI`/`CSR26CMI` clones via `#256`'s factory. Scripts are independent of incoming `.CRE` prepared counts; `#257` is byte-identical whenever `SPELL.IDS`, `PROJECTL.IDS`, `SPLSTATE.IDS`, `.SPL`/`.PRO` metadata, and Spell Revisions marker state match `#256`, so only the two `.CRE` pointers change. Building on `origin/master`'s unconditional Insane runtime reservation (`0 -> 1 -> 2`), `v0.6.20` adds live `CBR_CHM_BRIDGE_SEQ_OFF` gating, live `RemoveSpellRES` escrow (`CSR256_SEQUENCE = 3`, staged `0 -> 4 -> [5 ->] 3` when slots alias, zero `Continue()` on reservation/cancel/advance transitions) before opening prep, Fire's Haste, defenses, Breach, and ordinary offense so remaining book entries are genuine spares. Ordinary-eligible escrowed copies return via fallback blocks when `CBR_CHM_BRIDGE_SEQ_OFF = 1`, `!DifficultyGT(HARD)`, or a staged probe falls short, using interruptible `SpellNoDecRES` for ordinary combat delivery (defenses, Breach, offense; without `dispel_safety` blocking single-target Flame Arrow) and `ReallyForceSpellRES` only for opening prep, Fire's opening Haste, and sequencer release. Opening-prep `CSR256_PP*` blocks require `CSR256_PSPLIT = 1` (set on `CSR256_PREP = 0 -> 1`) so legacy `v0.6.19` saves loaded at `PREP = 1` skip them. Fire's Dispel/Remove Magic slot is sequencer-only; Flame Arrow and Control's Greater Malison/Slow remain usable in ordinary combat. | REQUIRE current256 resources; before new bridge actors spawn |
 
 ### The coalition camp / Ch. 10–12 (GROUP @1004) — quick-win pass, shipped 2026-07-12
 
@@ -188,7 +195,7 @@ BD7000 and set `csr_treasure_removed=1`. Its selection depends on the player's p
 | # | Feature | What it does | Deps |
 |---|---------|--------------|------|
 | 290 | End SoD at the victory celebration | Preserves BDCUT59/59A/59B, party barks, public de Lancie/Bence dialogue, and a playable BD4300 celebration; Dazzo ends SoD at plot 590. Retires the optional codas, Skie murder/arrest/trial/jail/escape/ambush chain, remaining Hooded-Man rumors, and final BDPALACE Entar reference. EET uses a private guarded clone of the installed handoff, transfers the local bank through `BD6100*K#ImportContainer`, and enters normal SoA without a party visit to BD6100. Standalone uses native credits. | REQUIRE 120+130+185; guarded ending resources |
-| 291 | Repair an existing EET ending installation | Append-only correction for the original 290 carrier-script softlock: release full cutscene mode, enter native lite mode before spawning the carrier, and clear lite mode when the guard fails. Validates legacy/current endpoints and guard before writing; only BDDAZZO.DLG and private CSRETBGT.BCS can change. Fresh 290 already includes the correction, so 291 is unnecessary there and leaves corrected resources unchanged. | REQUIRE 290 + complete EET handoff resource family |
+| 291 | Repair an existing EET ending installation | Append-only correction for the original 290 carrier-script softlock: ensures `BDDAZZO` states 2–3 exist (seeding fallback `bdcut60` transitions if absent), recompiles owned `csr290eet.d`, ensures `CSRETBGT.BCS`, replaces any block matching `"CSR_ENDING_FAILED"`, and prepends `csr290guard.baf` under We Overwrite (no legacy endpoint validation before writing). Only `BDDAZZO.DLG` and private `CSRETBGT.BCS` change. | EET; REQUIRE 290 |
 | 292 | Imoen in SoA: Shadows of Amn's Imoen plus tome boosts (CEBG default) | Shared SoD-end preparation, in 290's carrier clone and (when installed) 910's skip helper: marks Imoen with EET's own SoD-party flag (`K#PartySoD`, normally set by the replaced SoD epilogue), separates her from the party (her post-party dialog from `BDDIALOG.2DA`, `csrimoen` with 160, stays closed meanwhile so she cannot rejoin), mirrors the installed carrier's EET import rules for her items, banks the rest, and keeps only `IMOENHP1`. Then reads her tome boosts against `IMOEN2.CRE` and swaps her for a stand-in made from `IMOEN10.CRE` in EET's list of global creatures (EET would carry even a destroyed Imoen over), so EET creates its own `IMOEN10`; the boosts are added in SoA only to an Imoen without her SoD mark (capped at 25 against `IMOEN10.CRE`). No EEex. | EET + EET_end; REQUIRE 160+290; `NextTriggerObject` |
 | 293 | Imoen in SoA: as taken along | Same preparation; after the bank she removes herself like any companion, and EET brings her own build back with its SoA dialog and scripts. A fallback in `BALDUR.BCS` banks her gear in `AR0602` if the preparation could not reach her. | EET + EET_end; REQUIRE 160+290 |
 | 294 | Imoen in SoA: dual-class at her SoD thief level (EEex) | Same preparation; in SoA one EEex Lua call converts a pure single-class thief (any kit) to mage/thief, mage 1 and XP 0, re-arming SoA's join ladder. It then teaches `IMOEN10`'s wizard spellbook (opcode 147 at INT 25, verified, 10 retries). Anyone else is left unchanged; errors and untaught spells are reported. | EET + EET_end + EEex; REQUIRE 160+290 |
@@ -203,9 +210,9 @@ runtime remains pending. See the [runtime record](playtest/2026-09-06-ending-run
 
 ### Meta
 
-`chriz-sod-remix` v0.6.16 release source, tail-installable WeiDU mod: **49 declarations
+`chriz-sod-remix` v0.6.20 release source, tail-installable WeiDU mod: **49 declarations
 in seven install groups**.
-Patches use loud count-guards (PATCH_FAIL on mismatch);
+Targets the We Overwrite policy for decided resource overwrites (component `257` never reads incoming `.CRE` prepared counts and compiles byte-identical scripts whenever `SPELL.IDS`, `PROJECTL.IDS`, `SPLSTATE.IDS`, `.SPL`/`.PRO` metadata, and Spell Revisions marker state are unchanged; `291` reasserts its owned `csr290eet.d` and `CSRETBGT.BCS` guard directly; save-compatibility paths such as `CSR256_SEQUENCE = 1` and `CSR256_PSPLIT = 0` are noted per row);
 backup dir `weidu_external/backup/chriz-sod-remix`; EET and standalone BG:EE+SoD both in
 scope.
 

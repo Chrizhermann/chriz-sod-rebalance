@@ -4,7 +4,14 @@ WeiDU tail-mod for the Siege of Dragonspear remix/overhaul. Research and design 
 parent repo (`docs/`); every component ships only after explicit sign-off
 (`docs/design/wave1/` carries the DECIDED/OPEN state per component).
 
-Current release: **v0.6.19**. The component overview below describes this version.
+Current release: **v0.6.20**. The component overview below describes this version.
+
+**v0.6.20 — 256 / 257** let *Chriz Easy BG* Challenge Mode toggle Boareskyr
+bridge Insane mage sequencers live per run via `CBR_CHM_BRIDGE_SEQ_OFF` using
+live runtime escrow (`CSR256_SEQUENCE = 3`, independent of incoming `.CRE`
+prepared counts), keeping legacy v0.6.19 already-paid state `1` saves intact on
+upgrade and keeping ordinary-eligible copies usable when sequencers are disabled
+or drop to Hard or below.
 
 **v0.6.19 — 140, 145, 150, 160, 170, 175–177, 180, 198, 215, 220, 225, 260/265,
 270, 292–294 and 910** deliver a true direct start in `BD0103` (zero `BD0120`
@@ -141,7 +148,9 @@ earth uses Greater Malison then Slow; fire uses Dispel Magic with Spell Revision
 or Remove Magic without it, then Flame Arrow. It requires **current component256
 resources** and must be installed before the enemies spawn. It changes only the
 two Insane mages' AI assignments, preserving stats, spellbooks, Haste, roster and
-world setup. Regular 256 can cast those spells normally but never uses sequencers.
+world setup. Regular 256 never uses sequencers; Fire's Dispel/Remove Magic slot
+is sequencer-only, while Flame Arrow and Control's Greater Malison/Slow remain
+usable in ordinary combat when sequencers are disabled or after expiry.
 
 Default-selected **266** caps Shadow Aspect's Insane Mislead at one use per actor,
 preserving its other spells and ordinary Shadow summons. It can be appended to
@@ -276,7 +285,8 @@ weidu.exe chriz-sod-remix/setup-chriz-sod-remix.tp2 --force-install-list 291 --l
 ```
 
 Fresh 290 installations already include this correction; 291 then leaves game resources
-unchanged. The repair refuses unexpected endpoint or guard changes before writing.
+unchanged. Under We Overwrite, 291 directly reasserts BDDAZZO states 2–3 / csr290eet.d
+and the CSRETBGT.BCS guard without legacy endpoint checks.
 The isolated EET guard/save-reload check and one real return/celebration run,
 celebration reload, and reduced inventory handoff test passed. Six markers and a
 bag reached the hidden AR0602 import bank exactly, with saved bag contents intact.
