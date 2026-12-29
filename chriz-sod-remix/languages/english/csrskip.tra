@@ -1,7 +1,12 @@
-@0 = ~Do you want to skip SoD? You will get 250000 experience on your main character if you skip.~
-@1 = ~Yes.~
-@2 = ~No.~
-@3 = ~Are you sure you want to skip SoD?~
-@4 = ~Are you sure you want to play SoD?~
+@0 = ~Baldur's Gate is complete. How would you like to continue into Siege of Dragonspear or Shadows of Amn?~
+@1 = ~Play Siege of Dragonspear.~
+@2 = ~Skip Siege of Dragonspear and go directly to Baldur's Gate II (keep current XP).~
+@3 = ~Skip Siege of Dragonspear and go directly to Baldur's Gate II (+250,000 XP on your main character; invalidates Challenge Mode certification).~
+@4 = ~Are you sure you want to play Siege of Dragonspear?~
+@5 = ~Are you sure you want to skip Siege of Dragonspear and continue to Baldur's Gate II with your current BG1 experience?~
+@6 = ~Are you sure you want to skip Siege of Dragonspear and continue to Baldur's Gate II with +250,000 experience on your main character? Note: this XP boost invalidates Challenge Mode certification.~
+@7 = ~Yes, confirm.~
+@8 = ~No, go back.~
 @10 = ~The SoD skip could not find EET's import chest. No skip experience has been awarded. Please reload the save before the skip and report this installation mismatch.~
 @11 = ~The SoD skip could not complete Imoen's equipment handoff. No skip experience has been awarded. Please reload the save before the skip and report this error.~
+@12 = ~Your main character gains 250000 experience.~

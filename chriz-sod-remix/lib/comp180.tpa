@@ -20,12 +20,13 @@
 // and sends the Fist below. One added Belt line at the war council
 // references the proclamation.
 
-LOAD_TRA ~chriz-sod-remix/languages/english/comp180.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/comp180.tra~
 
 INCLUDE ~chriz-sod-remix/lib/overwrite_tail.tpa~
 OUTER_SET csr180_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr180_shift = 200000 END
 OUTER_SET csr180_council = 66716 + csr180_shift
+OUTER_SET csr180_celeb_open = RESOLVE_STR_REF(@18036)
 OUTER_SPRINT csr_door0101 ~TRUE~ OUTER_SPRINT csr_door0010 ~FALSE~
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SPRINT csr_door0101 ~FALSE~ OUTER_SPRINT csr_door0010 ~TRUE~ END
 INCLUDE ~chriz-sod-remix/lib/comp180_regions.tpa~

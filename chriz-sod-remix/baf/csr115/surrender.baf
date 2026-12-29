@@ -104,3 +104,11 @@ THEN
     Wait(2)
     ActionOverride("bdbarghe",StartDialogNoSet(Player1))
 END
+
+IF
+  Global("bd_enemy_gone_hostile","bd2000",1)
+  GlobalLT("bd_bridgefort_plot","global",7)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_bridgefort_plot","global",7)
+END

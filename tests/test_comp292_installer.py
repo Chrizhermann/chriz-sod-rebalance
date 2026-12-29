@@ -651,6 +651,7 @@ class ImoenSoAInstallerTests(unittest.TestCase):
         self.assertIn('EEex_LuaAction("CSR_ImoenSoA_Dual()")', baldur)
         self.assertIn('EEex_LuaAction("CSR_ImoenSoA_Learn()")', baldur)
         self.assertIn('Global("K#ImoenImport","AR0602",1)', baldur)
+        self.assertIn('!Global("NEWGAME_SOA","GLOBAL",1)', baldur)
 
     def test_choices_1_and_2_need_no_eeex(self):
         for number in (292, 293):
@@ -696,6 +697,21 @@ class ImoenSoAInstallerTests(unittest.TestCase):
 
     # ---- component 910 integration -------------------------------------------
 
+    def test_post_party_dialog_also_gates_bgdialog_for_direct_skip(self):
+        game = self.game(dialogs=("csrimoen", "imoenp_"))
+        (game.root / "override/bgdialog.2da").write_text(
+            "2DA V1.0\n*\n         POST_DIALOG_FILE JOIN_DIALOG_FILE DREAM_SCRIPT_FILE\n"
+            "IMOEN2   IMOENP_          IMOEN2J          IMOEND_\n",
+            encoding="ascii",
+        )
+        game.before = game.tree()
+        result, text = game.install_component(293)
+        self.assertEqual(0, result.returncode, text)
+        for dlg in ("csrimoen.dlg", "imoenp_.dlg"):
+            before = dlg_state_triggers(game.before[dlg])
+            after = dlg_state_triggers(game.tree()[dlg])
+            self.assertEqual(f"{CLOSED} {before[2]}", after[2], dlg)
+
     def test_skip_helper_gets_the_same_preparation_in_either_install_order(self):
         helpers = []
         for order in ((910, 292), (292, 910)):
@@ -704,20 +720,19 @@ class ImoenSoAInstallerTests(unittest.TestCase):
                 for number in order:
                     result, text = game.install_component(number)
                     self.assertIn("SUCCESSFULLY INSTALLED", text)
-                helper = game.baf("csrskask")
+                helper = game.baf("csrskhnd")
                 blocks = baf_blocks(helper)
                 prep = [i for i, (t, _) in enumerate(blocks) if "CSR_IMSOA_PREP" in t]
                 self.assertEqual(0, prep[0])
                 for trigger, _ in (blocks[i] for i in prep):
-                    self.assertIn('Global("CSR_SKIP_PHASE","GLOBAL",1)', trigger)
+                    self.assertIn('Global("CSR_SKIP_PHASE","GLOBAL",5)', trigger)
                     self.assertIn('Global("CSR_SKIP_FAILED","GLOBAL",0)', trigger)
-                self.assertRegex(helper, r'ActionOverride\("PlayerChest00",' + TAKE_ALL)
-                own_phase1 = next(i for i, (t, _) in enumerate(blocks)
-                                  if 'Global("CSR_SKIP_PHASE","GLOBAL",1)' in t
+                self.assertRegex(helper, r'ActionOverride\("K#ImportContainer",' + TAKE_ALL)
+                own_phase5 = next(i for i, (t, _) in enumerate(blocks)
+                                  if 'Global("CSR_SKIP_PHASE","GLOBAL",5)' in t
                                   and "CSR_IMSOA_PREP" not in t)
-                self.assertGreater(own_phase1, prep[-1])
+                self.assertGreater(own_phase5, prep[-1])
                 self.assertIn("CSR_IMSOA_PREP", game.baf("csretbgt"))
-                # TLK indices of 910's own messages depend on install order.
                 helpers.append([blocks[i] for i in prep])
         self.assertEqual(helpers[0], helpers[1])
 

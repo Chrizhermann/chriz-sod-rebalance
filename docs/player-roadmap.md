@@ -19,6 +19,13 @@ Status snapshot: 6 September 2026. These are priorities, not promised dates.
   scripted waves, respawns, and travel encounters, while protecting worthwhile
   story and siege battles. Further cuts will follow evidence and keep/cut
   decisions; they have not already been made.
+- **Planned alignment (added 9 December 2026) — Shadow Aspect native-magic pass (`266`).**
+  Replace the interim 1x Insane Mislead cap with a **5x** cap and a **2–3 round
+  (12–18 s) post-reveal cooldown** that starts only once the Shadow Aspect becomes
+  visible, trigger Mislead only upon enemy sighting instead of on area load inside
+  his closed room, and remove his broken no-save lingering 15-foot Darkness cloud
+  (`SPWI228`, keeping single-target Blindness). A broader creative/narrative
+  encounter rework beyond a silent side-room ambush remains on the post-1.0 roadmap.
 
 **Already released, separately:** v0.6.6's shorter post-victory ending. That is
 component 290, not the full-campaign skip above. Component 291 is a repair tool,

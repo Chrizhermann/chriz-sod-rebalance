@@ -1,7 +1,9 @@
 // The pool's owned click behavior is complete and independent of the retired
 // visions. The pedestal puzzle and its original reward remain in their blocks.
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
-LOAD_TRA ~chriz-sod-remix/languages/english/csr225om.tra~
+INCLUDE ~chriz-sod-remix/lib/xp_silent.tpa~
+LAF csr_create_silent_xp_spell INT_VAR xp = 1000 STR_VAR resref = ~csrxp225~ END
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/csr225om.tra~
 LAF csr_ensure_script STR_VAR script = ~bdodscry~ END
 COPY_EXISTING ~bdodscry.bcs~ ~override~
   DECOMPILE_AND_PATCH BEGIN

@@ -1,7 +1,7 @@
 # SoD Remix (`chriz-sod-rebalance`)
 
 Streamlines *Siege of Dragonspear* between Baldur's Gate I and Shadows of Amn for
-**BG2:EE + EET** and standalone **BG:EE + SoD** (**v0.6.17**). Part of
+**BG2:EE + EET** and standalone **BG:EE + SoD** (**v0.6.20**). Part of
 **[Chriz Easy BG](https://bg.chrizfader.org/collection)**.
 
 **[Chriz Easy BG](https://bg.chrizfader.org/collection)** · **[Rules & Balance](https://bg.chrizfader.org/rules)** · **[Latest Release](https://github.com/Chrizhermann/chriz-sod-rebalance/releases/latest)**
@@ -26,18 +26,20 @@ campaign transition into Baldur's Gate II.
   (`115`), Skie can join in the palace hall before the first rest (`197`/`198`),
   and classic BG1 companions become available early around Baldur's Gate and the
   Coast Way camp (`198`).
-- **Streamlined prologue & optional Palace SoD Skip:**
-  Instantly skips Korlasz's opening dungeon (`140`) with a reworked post-dungeon
-  Korlasz jailbreak (`170`) and flat `22,000 XP` per character from Liia (`175`–`177`).
-  Removes the forced assassination night and mid-campaign hooded-man/dream
-  interruptions (`120`/`130`/`150`). On continuous EET runs, optional **component
-  `910`** offers a full Palace SoD Skip on first palace arrival (`250,000 XP` +
-  normal EET gear import).
+- **Streamlined prologue & optional Pre-SoD Skip Menu:**
+  Starts directly in the Ducal Palace bedroom (`BD0103`) without ever loading
+  Korlasz's opening dungeon (`140`), moves the reworked Korlasz jailbreak (`170`)
+  to after the War Council, and delivers silent, consolidated milestone XP
+  (`175`–`177`, `215`, `220`, `225`, `260`/`265`, `270`). Removes the forced
+  assassination night and mid-campaign hooded-man/dream interruptions
+  (`120`/`130`/`150`). On continuous EET runs, optional **component `910`**
+  opens a 3-choice in-game modal right after BG1's outro (*Play SoD*, *Skip SoD
+  keeping current XP*, or *Skip SoD with +250,000 XP* + normal EET gear import).
 - **Revamped Boareskyr Bridge finale (`256`, optional `257`):**
   Replaces the vanilla barrel/portal event with a focused two-mage, two-veteran,
   and four-elemental demolition fight backed by a difficulty-scaled collapse timer
   (10 / 8 / 7 / 6 / 5 minutes on Easy / Normal / Core / Hard / Insane; disabled on
-  Story Mode).
+  Story Mode). Exits and resting lock while the post-Siege-Break assault is active.
 - **Avernus portal & fairer Belhifet (`285`):**
   Converts the Avernus lift ride into a direct portal and tunes Belhifet (+1
   weapons, 60% MR, +25% movement, difficulty-scaled HP, targeted Breach instead of

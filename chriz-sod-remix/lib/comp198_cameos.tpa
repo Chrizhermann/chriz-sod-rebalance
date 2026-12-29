@@ -1,4 +1,8 @@
-INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
+  OUTER_SPRINT csr_root ~chriz-sod-remix~
+END
+
+INCLUDE ~%csr_root%/lib/overwrite.tpa~
 // #198: replace the three city cameos with the shared recruitment system.
 // The saved party actor wins. Never remove a currently/previously recruited
 // BDCORAN, BDGARRIC or BDTIAX: those aliases can be adopted by the dispatcher.

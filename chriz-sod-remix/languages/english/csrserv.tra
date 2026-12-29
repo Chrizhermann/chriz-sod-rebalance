@@ -5,7 +5,7 @@
 @15000 = ~SoD remix: prologue - no assassination night, crusade council~
 
 // --- csrserv, the palace servant (neutral palace-staff tone) ---
-// bedtime offer (bd_plot < 51, CSR_BEDTIME unset)
+// bedtime offer (bd_plot < 51, CSR_BEDTIME unset, after celebration)
 @15001 = ~Your rooms are made up whenever you wish to retire for the night. Shall I tell the staff you're done for the evening, or will you be about the palace a while yet?~
 @15002 = ~We'll retire now. The day has been long enough.~
 // wake-for-council (bd_plot = 51)
@@ -17,6 +17,10 @@
 @15006 = ~Rest well. The staff will see that you're not disturbed.~
 // clicked after the council (bd_plot > 51)
 @15007 = ~Is there anything you require? The palace staff is at your service.~
+// pre-celebration greeting (bd_plot < 51, CSR_CELEB_QUEST = 0): directs the
+// player to the Great Hall celebration first, while still allowing early rest
+@15008 = ~Grand Duchess Liia Jannath and Duke Belt are hosting a victory celebration in your honor down in the Great Hall on the ground floor. Your rooms are ready whenever you finish — would you like to head downstairs first, or turn in early for the night?~
+@15009 = ~I'll head down to the Great Hall first.~
 
 // --- journal ---
 // replaces 266701 (QUEST_DONE, quest 266700 "Important Events"), whose text
@@ -24,3 +28,9 @@
 @15010 = ~The Siege of Dragonspear
 
 The war council has concluded. The dukes are sending every sword they can muster against Caelar Argent's crusade, and they have asked me to march north with the Flaming Fist expedition to Dragonspear Castle.~
+
+// opening guidance on arrival in BD0103 (bd_plot = 50): tells the player clearly
+// where to go first (Great Hall celebration) and where their safekept gold is.
+@15011 = ~The Ducal Palace Celebration
+
+Grand Duchess Liia Jannath and Duke Belt are hosting a victory celebration in the Great Hall on the ground floor of the Ducal Palace. I should head downstairs when I am ready, and check the palace treasury below for my safekept gold. When I am ready to rest for the night, the palace servant in my third-floor suite can see to my quarters.~

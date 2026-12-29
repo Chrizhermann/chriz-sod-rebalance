@@ -23,6 +23,9 @@
 // after BD7000 would have been reachable in vanilla.
 
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+INCLUDE ~chriz-sod-remix/lib/xp_silent.tpa~
+LAF csr_create_silent_xp_spell INT_VAR xp = 10000 STR_VAR resref = ~csrxp215~ END
+OUTER_SET csr215_xp_msg = RESOLVE_STR_REF(~Each party member gains 10000 experience.~)
 OUTER_SET csr_sod_tlk_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr_sod_tlk_shift = 200000 END
 OUTER_SET csr215_str256368 = csr_sod_tlk_shift + 56368

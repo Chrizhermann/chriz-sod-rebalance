@@ -1,6 +1,6 @@
 // Entar's city spawns/staging are removed. Belt owns the departure staging.
 INCLUDE ~chriz-sod-remix/lib/overwrite_tail.tpa~
-LOAD_TRA ~chriz-sod-remix/languages/english/csr185ent.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/csr185ent.tra~
 OUTER_SET csr185_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr185_shift = 200000 END
 LAF csr_ensure_script STR_VAR script = ~bd0102~ END

@@ -5,6 +5,5 @@ IF
 THEN
   RESPONSE #100
     SetGlobal("BD_DOD_COLDH_DEFEATED","GLOBAL",1)
-    AddexperienceParty(22000)
-    AddexperienceParty(%csr_xp_chunk%)
+    AddexperienceParty(%csr220_xp_total%)
 END

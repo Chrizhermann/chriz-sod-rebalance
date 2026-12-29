@@ -1,8 +1,4 @@
-// SoD-only personal override. Saved builds, items and player AI are untouched.
-// Restore the installed BG1 override at the campaign boundary. EET continuity
-// mods still own their later BG2 arrival/dialogue/script handoff.
 %csr198_cameo_restore%
-
 IF
   OR(2)
     GlobalLT("chapter","GLOBAL",7)
@@ -19,10 +15,26 @@ THEN
   RESPONSE #100
     SetGlobal("CSR198_PARTY","LOCALS",1)
     SetGlobal("CSR198_WAITING","LOCALS",0)
+    SetGlobal("CSR198_BOOT","LOCALS",0)
+    SetGlobal("CSR198_GO_CAMP","LOCALS",0)
     SetGlobal("CSR198_JOINED","LOCALS",1)
     SetGlobal("CSR198_%csr198_key%_JOINED","GLOBAL",1)
-    SetGlobal("bd_joined","LOCALS",1)
     Continue()
+END
+
+IF
+  !InPartyAllowDead(Myself)
+  Global("CSR198_PARTY","LOCALS",1)
+  !StateCheck(Myself,STATE_REALLY_DEAD)
+  Global("bd_no_boot_dialog","MYAREA",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR198_PARTY","LOCALS",0)
+    SetGlobal("CSR198_WAITING","LOCALS",1)
+    SetGlobal("CSR198_BOOT","LOCALS",1)
+    SetDialogue("%csr198_dialogue%")
+    ChangeEnemyAlly(Myself,NEUTRAL)
+    Dialog(Player1)
 END
 
 IF
@@ -38,7 +50,38 @@ THEN
     Continue()
 END
 
-// Fresh BG1 donors may start below the normal SoD floor. Never reduce XP.
+IF
+  !InPartyAllowDead(Myself)
+  Global("CSR198_GO_CAMP","LOCALS",1)
+  !Global("CBM_OldCamp","MYAREA",1)
+  Switch("bd_npc_camp_chapter","GLOBAL")
+  OR(2)
+    !Range("ff_camp",999)
+    !TriggerOverride("ff_camp",IsOverMe(Myself))
+THEN
+  RESPONSE #0
+    SetGlobal("CSR198_GO_CAMP","LOCALS",0)
+    EscapeAreaMove("bd0120",840,1630,NE)
+  RESPONSE #2
+    SetGlobal("CSR198_GO_CAMP","LOCALS",0)
+    EscapeAreaMove("bd1000",%csr198_c1x%,%csr198_c1y%,S)
+  RESPONSE #3
+    SetGlobal("CSR198_GO_CAMP","LOCALS",0)
+    EscapeAreaMove("bd7100",%csr198_c2x%,%csr198_c2y%,S)
+  RESPONSE #4
+    SetGlobal("CSR198_GO_CAMP","LOCALS",0)
+    EscapeAreaMove("bd3000",%csr198_c3x%,%csr198_c3y%,S)
+END
+
+IF
+  !InPartyAllowDead(Myself)
+  Global("CSR198_GO_CAMP","LOCALS",1)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR198_GO_CAMP","LOCALS",0)
+    Continue()
+END
+
 IF
   Global("BD_JOINXP","LOCALS",0)
   IsValidForPartyDialogue(Myself)
@@ -48,11 +91,7 @@ THEN
     ChangeStat(Myself,XP,64000,SET)
     Continue()
 END
-
 %csr198_xp_script%
-
-// A waiting recruit must not run their obsolete BG1 quest/combat scripts.
-// In-party actors fall through to their existing player AI script slots.
 IF
   !InPartyAllowDead(Myself)
 THEN

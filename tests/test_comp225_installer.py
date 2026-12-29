@@ -8,10 +8,12 @@ from test_comp265_installer import area, item, containers
 IDS = {'action': '30 SetGlobal(S:Name*,S:Area*,I:Value*)\n'
            '83 SmallWait(I:Time*)\n'
            '116 TakePartyItem(S:Item*)\n'
+           '160 ApplySpellRES(S:RES*,O:Target)\n'
            '164 AddexperienceParty(I:XP*)\n'
            '198 StartDialogNoSet(O:Object*)\n'
            '204 TakePartyItemNum(S:ResRef*,I:Num*)\n'
            '259 AddXPObject(O:Object*,I:XP*)\n'
+           '262 DisplayStringNoName(O:Object*,I:StrRef*)\n'
            '272 CreateVisualEffect(S:Object*,P:Location*)\n'
            '301 AmbientActivate(O:Object*,I:State*BOOLEAN)\n'
            '346 DisplayStringNoNameHead(O:Object*,I:StrRef*)\n',
@@ -53,12 +55,19 @@ class PoolTests(InstallerFixture):
         (self.game/'fixture/bdodscry.baf').write_text(FOREIGN+PUZZLE+LEGACY)
         (self.game/'seed.tp2').write_text('BACKUP ~seed-backup~ AUTHOR ~test~ BEGIN ~seed~ COMPILE ~fixture/bdodscry.baf~')
         self.assert_success(self.run_weidu('seed.tp2','--force-install-list','0'))
-        (self.game/'pool.tp2').write_text('BACKUP ~pool-backup~ AUTHOR ~test~ BEGIN ~pool~ INCLUDE ~chriz-sod-remix/lib/bdscry_compat.tpa~ INCLUDE ~chriz-sod-remix/lib/comp225.tpa~')
+        (self.game/'pool.tp2').write_text('BACKUP ~pool-backup~ AUTHOR ~test~ LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~ BEGIN ~pool~ INCLUDE ~chriz-sod-remix/lib/bdscry_compat.tpa~ INCLUDE ~chriz-sod-remix/lib/comp225.tpa~')
 
     def apply(self):
         self.assert_success(self.run_weidu('pool.tp2','--force-install-list','0'))
+        spl = (self.override / 'csrxp225.spl').read_bytes()
+        self.assertEqual(spl[:8], b'SPL V1  ')
+        fx_off = struct.unpack_from('<I', spl, 0x6A)[0]
+        self.assertEqual(struct.unpack_from('<HBBiiBB', spl, fx_off), (104, 2, 0, 1000, 0, 1, 0))
         source=self.decompile('bdodscry.bcs')
-        self.assertEqual(source.count('AddXPObject(Player1,1000)'),1)
+        for slot in range(1, 7):
+            self.assertEqual(source.count(f'ApplySpellRES("csrxp225",Player{slot})'), 1)
+        self.assertEqual(source.count('DisplayStringNoName(Player1,'), 1)
+        self.assertNotIn('AddXPObject(', source)
         self.assertNotIn('TakePartyItem("BDMISC59")',source)
         target=containers((self.override/'bd1200.are').read_bytes())['Sarcophagus01']
         self.assertEqual(sum(x[:8].rstrip(b'\0')==b'BDMISC55' for x in target),1)
@@ -125,4 +134,4 @@ class PoolTests(InstallerFixture):
         (self.override/'bd1200.are').write_bytes(b'AREAV1.0')
         self.assert_success(self.run_weidu('pool.tp2','--force-install-list','0'))
         self.assertEqual((self.override/'bd1200.are').read_bytes(),b'AREAV1.0')
-        self.assertIn('AddXPObject(Player1,1000)',self.decompile('bdodscry.bcs'))
+        self.assertIn('ApplySpellRES("csrxp225",Player1)',self.decompile('bdodscry.bcs'))

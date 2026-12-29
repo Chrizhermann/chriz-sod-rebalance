@@ -82,47 +82,57 @@ END
 
 // ------------------------------------------------------------
 // Imoen must not start a conversation while she is handed over. LeaveParty()
-// gives her the SoD campaign's post-party dialog (BDDIALOG.2DA
-// POST_DIALOG_FILE; component 160 points it at csrimoen) and she opens it at
-// once. csrimoen then offers to rejoin the party (lab, 2026-10-17), which in
-// the middle of the preparation hands her over twice or removes a party
-// member. Read only: returns that dialog and the states that can open a
-// conversation (those with a trigger) as "first" and the space-separated
-// "rest"; all empty when she has no post-party dialog in this game.
+// gives her the current campaign's post-party dialog (BDDIALOG.2DA in SoD,
+// BGDIALOG.2DA during a direct post-BG1 #910 skip) and she opens it at once.
+// Gate every triggering state of both dialogs (deduplicated) during
+// CSR_IMSOA_PREP 1-8. Read only: returns the gated dialog name(s) and the
+// gated state indices as "first" and space-separated "rest".
 // ------------------------------------------------------------
 DEFINE_ACTION_FUNCTION csr292_post_dialog RET dialog first rest source BEGIN
   OUTER_SPRINT dialog ~~ OUTER_SPRINT first ~~ OUTER_SPRINT rest ~~ OUTER_SPRINT source ~~
-  ACTION_IF FILE_EXISTS_IN_GAME ~bddialog.2da~ BEGIN
-    COPY_EXISTING - ~bddialog.2da~ ~override~
-      LPF csr_get_2da_cell STR_VAR row = ~IMOEN2~ column = ~POST_DIALOG_FILE~ RET dialog = value END
-  END
-  ACTION_IF FILE_EXISTS_IN_GAME ~%dialog%.dlg~ BEGIN
-    COPY_EXISTING - ~%dialog%.dlg~ ~override~
-      SET readable = SOURCE_SIZE >= 0x20
-      PATCH_IF readable BEGIN
-        READ_LONG 8 count READ_LONG 12 off READ_LONG 24 to READ_LONG 28 tc
-        SET readable = off + count * 16 <= SOURCE_SIZE AND to + tc * 8 <= SOURCE_SIZE
-      END
-      PATCH_IF readable BEGIN
-        FOR (i = 0; i < count; ++i) BEGIN
-          READ_SLONG (off + i * 16 + 12) t
-          PATCH_IF t >= 0 AND t < tc BEGIN
-            READ_LONG (to + t * 8) pos READ_LONG (to + t * 8 + 4) len
-            PATCH_IF pos + len <= SOURCE_SIZE BEGIN
-              READ_ASCII pos trigger (len)
-              INNER_PATCH_SAVE trigger ~%trigger%~ BEGIN
-                REPLACE_TEXTUALLY ~OR(2)[ %TAB%%WNL%]*GlobalLT("CSR_IMSOA_PREP","GLOBAL",1)[ %TAB%%WNL%]*GlobalGT("CSR_IMSOA_PREP","GLOBAL",8)~ ~~
-              END
-              SPRINT source ~~~~~%source%
-REPLACE_STATE_TRIGGER ~%dialog%~ %i% ~OR(2) GlobalLT("CSR_IMSOA_PREP","GLOBAL",1) GlobalGT("CSR_IMSOA_PREP","GLOBAL",8)
+  ACTION_CLEAR_ARRAY csr292_seen_dlgs
+  ACTION_FOR_EACH csr292_table IN ~bddialog.2da~ ~bgdialog.2da~ BEGIN
+    OUTER_SPRINT csr292_dlg ~~
+    ACTION_IF FILE_EXISTS_IN_GAME ~%csr292_table%~ BEGIN
+      COPY_EXISTING - ~%csr292_table%~ ~override~
+        LPF csr_get_2da_cell STR_VAR row = ~IMOEN2~ column = ~POST_DIALOG_FILE~ RET csr292_dlg = value END
+    END
+    ACTION_IF NOT (~%csr292_dlg%~ STRING_EQUAL ~~) BEGIN
+      OUTER_SPRINT csr292_key ~%csr292_dlg%~
+      ACTION_TO_UPPER csr292_key
+      ACTION_IF NOT VARIABLE_IS_SET $csr292_seen_dlgs(~%csr292_key%~) AND FILE_EXISTS_IN_GAME ~%csr292_dlg%.dlg~ BEGIN
+        OUTER_SET $csr292_seen_dlgs(~%csr292_key%~) = 1
+        ACTION_IF ~%dialog%~ STRING_EQUAL ~~ BEGIN OUTER_SPRINT dialog ~%csr292_dlg%~ END
+        ELSE BEGIN OUTER_SPRINT dialog ~%dialog%, %csr292_dlg%~ END
+        COPY_EXISTING - ~%csr292_dlg%.dlg~ ~override~
+          SET readable = SOURCE_SIZE >= 0x20
+          PATCH_IF readable BEGIN
+            READ_LONG 8 count READ_LONG 12 off READ_LONG 24 to READ_LONG 28 tc
+            SET readable = off + count * 16 <= SOURCE_SIZE AND to + tc * 8 <= SOURCE_SIZE
+          END
+          PATCH_IF readable BEGIN
+            FOR (i = 0; i < count; ++i) BEGIN
+              READ_SLONG (off + i * 16 + 12) t
+              PATCH_IF t >= 0 AND t < tc BEGIN
+                READ_LONG (to + t * 8) pos READ_LONG (to + t * 8 + 4) len
+                PATCH_IF pos + len <= SOURCE_SIZE BEGIN
+                  READ_ASCII pos trigger (len)
+                  INNER_PATCH_SAVE trigger ~%trigger%~ BEGIN
+                    REPLACE_TEXTUALLY ~OR(2)[ %TAB%%WNL%]*GlobalLT("CSR_IMSOA_PREP","GLOBAL",1)[ %TAB%%WNL%]*GlobalGT("CSR_IMSOA_PREP","GLOBAL",8)~ ~~
+                  END
+                  SPRINT source ~~~~~%source%
+REPLACE_STATE_TRIGGER ~%csr292_dlg%~ %i% ~OR(2) GlobalLT("CSR_IMSOA_PREP","GLOBAL",1) GlobalGT("CSR_IMSOA_PREP","GLOBAL",8)
 %trigger%~
 ~~~~~
-              PATCH_IF ~%first%~ STRING_EQUAL ~~ BEGIN SPRINT first ~%i%~ END ELSE BEGIN SPRINT rest ~%rest% %i%~ END
+                  PATCH_IF ~%first%~ STRING_EQUAL ~~ BEGIN SPRINT first ~%i%~ END ELSE BEGIN SPRINT rest ~%rest% %i%~ END
+                END
+              END
             END
-          END
-        END
-      END ELSE BEGIN PATCH_PRINT ~#292: Imoen's post-party dialogue table is unreadable; only its entry gates are unavailable.~ END
-  END ELSE BEGIN PRINT ~#292: Imoen has no available post-party dialogue to gate.~ END
+          END ELSE BEGIN PATCH_PRINT ~#292: Imoen's post-party dialogue table (%csr292_dlg%) is unreadable; only its entry gates are unavailable.~ END
+      END
+    END
+  END
+  ACTION_IF ~%dialog%~ STRING_EQUAL ~~ BEGIN PRINT ~#292: Imoen has no available post-party dialogue to gate.~ END
 END
 
 // ------------------------------------------------------------
@@ -550,19 +560,27 @@ DEFINE_ACTION_FUNCTION csr292_host_ending INT_VAR choice = 0 BEGIN
   BUT_ONLY
   LAF csr292_prep_text INT_VAR choice STR_VAR gate = ~  Global("K#FrameDelay","LOCALS",0)~ bank = ~K#ImportContainer~ script = ~CSRETBGT.BCS~ RET csr292_prep = text END
   EXTEND_TOP ~CSRETBGT.bcs~ ~.../csr292skip.baf~ EVALUATE_BUFFER
-  EXTEND_TOP ~CSRETBGT.bcs~ ~chriz-sod-remix/baf/csr290guard.baf~ USING ~chriz-sod-remix/languages/english/csr290guard.tra~
+  EXTEND_TOP ~CSRETBGT.bcs~ ~chriz-sod-remix/baf/csr290guard.baf~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csr290guard.tra~
 END
 
 DEFINE_ACTION_FUNCTION csr292_host_skip INT_VAR choice = 0 BEGIN
+  // Clean any legacy #292 blocks left on csrskask.bcs by an older #910 install.
   ACTION_IF FILE_EXISTS_IN_GAME ~csrskask.bcs~ BEGIN
     COPY_EXISTING ~csrskask.bcs~ ~override~
       DECOMPILE_AND_PATCH BEGIN
         LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR_IMSOA_~ replacement = ~~ END
       END
     BUT_ONLY
+  END
+  ACTION_IF FILE_EXISTS_IN_GAME ~csrskhnd.bcs~ BEGIN
+    COPY_EXISTING ~csrskhnd.bcs~ ~override~
+      DECOMPILE_AND_PATCH BEGIN
+        LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR_IMSOA_~ replacement = ~~ END
+      END
+    BUT_ONLY
     LAF csr292_prep_text INT_VAR choice
-      STR_VAR gate = ~  Global("CSR_SKIP_PHASE","GLOBAL",1)
-  Global("CSR_SKIP_FAILED","GLOBAL",0)~ bank = ~PlayerChest00~ script = ~K#TELBGT.BCS~ RET csr292_prep = text END
-    EXTEND_TOP ~csrskask.bcs~ ~.../csr292skip.baf~ EVALUATE_BUFFER
+      STR_VAR gate = ~  Global("CSR_SKIP_PHASE","GLOBAL",5)
+  Global("CSR_SKIP_FAILED","GLOBAL",0)~ bank = ~K#ImportContainer~ script = ~K#TELBGT.BCS~ RET csr292_prep = text END
+    EXTEND_TOP ~csrskhnd.bcs~ ~.../csr292skip.baf~ EVALUATE_BUFFER
   END
 END

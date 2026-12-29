@@ -15,6 +15,7 @@ ACTION_IDS = '''IDS V1.0
 15 GiveItem(S:Object*,O:Target*)
 30 SetGlobal(S:Name*,S:Area*,I:Value*)
 36 Continue()
+63 Wait(I:Time*)
 86 SetInterrupt(I:State*BOOLEAN)
 109 IncrementGlobal(S:Name*,S:Area*,I:Value*)
 110 LeaveAreaLUA(S:Area*,S:Parchment*,P:Point*,I:Face*DIR)
@@ -23,14 +24,19 @@ ACTION_IDS = '''IDS V1.0
 120 StartCutSceneEx(S:CutScene*,I:evaluateConditions*BOOLEAN)
 121 StartCutSceneMode()
 122 EndCutSceneMode()
-198 StartDialogueNoSet(O:Object*)
+127 CutSceneId(O:Object*)
+160 ApplySpellRES(S:RES*,O:Target)
 169 DestroyItem(S:ResRef*)
+198 StartDialogueNoSet(O:Object*)
 202 FadeToColor(P:Point*,I:Blue*)
 203 FadeFromColor(P:Point*,I:Blue*)
+211 MultiPlayerSync()
+217 StartMovie(S:ResRef*)
 224 GivePartyAllEquipment()
 227 CreateCreatureObject(S:ResRef*,O:Object*,I:Usage1*,I:Usage2*,I:Usage3*)
 257 PickUpItem(S:ResRef*)
 259 AddXPObject(O:Object*,I:XP*)
+262 DisplayStringNoName(O:Object*,I:StrRef*)
 264 CopyGroundPilesTo(S:Area*,P:Point*)
 268 RealSetGlobalTimer(S:Name*,S:Area*,I:Time*)
 338 SetCutSceneLite(I:BOOL*BOOLEAN)
@@ -38,6 +44,7 @@ ACTION_IDS = '''IDS V1.0
 379 TakeCreatureItems(O:Object*,I:Type*TAKEITM)
 388 DisplayStringHeadNoLog(O:Object*,I:StrRef*)
 394 MoveContainerContents(S:Container1*,S:Container2*)
+419 MoveToCampaign(S:Campaign*)
 '''
 TRIGGER_IDS = '''IDS V1.0
 0x400D Exists(O:Object*)
@@ -59,7 +66,8 @@ TRIGGER_IDS = '''IDS V1.0
 
 class SkipGame(SyntheticDialogGame):
     def __init__(self, *, extra_predicate=False, bedroom_ground=False,
-                 missing_chest=False, chest_treasure=False, eet=True, missing_dependency=None):
+                 missing_chest=False, chest_treasure=False, eet=True,
+                 eeex=False, missing_dependency=None):
         super().__init__(_dialog_source())
         override = self.root / "override"
         for name, text in {
@@ -73,6 +81,8 @@ class SkipGame(SyntheticDialogGame):
             (override / name).write_text(text, encoding="ascii")
         if eet:
             (override / "eet.flag").write_text("synthetic EET marker")
+        if eeex:
+            (override / "m___eeex.lua").write_text("-- synthetic EEex marker\n")
         room = [("PlayerChest00", 2, ["csrjunk"] if chest_treasure else []),
                 ("Bookcase", 2, ["csrbook"])]
         if bedroom_ground:
@@ -119,8 +129,28 @@ THEN RESPONSE #100
 SetGlobal("BD_PARTY_ITEMS","BD0103",1)
 ''' + "\n".join(f'ActionOverride("PlayerChest00",TakeCreatureItems(Player{n},BACKPACK))'
                  for n in range(1, 7)) + '\nEND\n')
-        (fixture / "bdsodtrn.baf").write_text(
-            'IF True() THEN RESPONSE #100 CopyGroundPilesTo("BD0103",[190.540]) END\n')
+        (fixture / "bdsodtrn.baf").write_text('''
+IF
+  True()
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    SetGlobal("EndOfBG1","GLOBAL",1)
+    SetGlobal("SOD_fromimport","GLOBAL",1)
+    CopyGroundPilesTo("BD0103",[190.540])
+    StartMovie("ENDMOVIE")
+    FadeToColor([1.0],0)
+    SetGlobal("EndOfBG1","GLOBAL",1)
+    Wait(3)
+    StartMovie("SODCIN01")
+    FadeToColor([1.0],0)
+    Wait(1)
+    MoveToCampaign("SoD")
+    MultiPlayerSync()
+    SetCutSceneLite(TRUE)
+    EndCutSceneMode()
+END
+''')
         predicate = 'Global("OtherModRequirement","GLOBAL",1)' if extra_predicate else ""
         (fixture / "k#telbgt.baf").write_text(f'''
 IF Global("K#FrameDelay","LOCALS",0) PartyHasItem("MISC47") {predicate}
@@ -182,100 +212,86 @@ class OptionalSkipInstallerTests(unittest.TestCase):
         result, text = game.install()
         self.assertEqual(0, result.returncode, text)
         self.assertIn("SUCCESSFULLY INSTALLED", text)
+        self.assertNotIn("WARNING", text.upper())
         after = game.tree()
         changed = {name for name in after if after[name] != game.before.get(name)}
-        self.assertEqual({"csrskask.cre", "csrskask.bcs", "csrskip.dlg",
-                          "bd0103.bcs", "bd6100.bcs", "baldur.bcs"}, changed)
-        cre = after["csrskask.cre"]
-        for offset in (0x20, 0x2C8, 0x2C0):
-            self.assertEqual(0, struct.unpack_from("<I", cre, offset)[0])
-        self.assertEqual(b"csrskask", cre[0x248:0x250].rstrip(b"\0"))
-        self.assertEqual(b"csrskask", cre[0x280:0x2A0].rstrip(b"\0"))
+        self.assertEqual({
+            "csrskask.cre", "csrskask.bcs", "csrskhnd.cre", "csrskhnd.bcs",
+            "csrskip.dlg", "csrsodgo.bcs", "csrxp910.spl",
+            "bdsodtrn.bcs", "bd6100.bcs", "baldur.bcs",
+        }, changed)
+        for worker in ("csrskask", "csrskhnd"):
+            cre = after[f"{worker}.cre"]
+            for offset in (0x20, 0x2C8, 0x2C0):
+                self.assertEqual(0, struct.unpack_from("<I", cre, offset)[0])
+            self.assertEqual(worker.encode(), cre[0x248:0x250].rstrip(b"\0"))
+            self.assertEqual(worker.encode(), cre[0x280:0x2A0].rstrip(b"\0"))
+        spl = after["csrxp910.spl"]
+        self.assertEqual(b"SPL V1  ", spl[:8])
+        fx_off = struct.unpack_from("<I", spl, 0x6A)[0]
+        self.assertEqual((104, 2, 0, 250000, 0, 1, 0), struct.unpack_from("<HBBiiBB", spl, fx_off))
+        trn = game.baf("bdsodtrn")
+        self.assertIn('StartMovie("ENDMOVIE")', trn)
+        self.assertIn('CreateCreatureObject("csrskask",Player1,0,0,0)', trn)
+        self.assertNotIn('StartMovie("SODCIN01")', trn)
+        self.assertNotIn('MoveToCampaign("SoD")', trn)
+        sodgo = game.baf("csrsodgo")
+        self.assertIn('StartMovie("SODCIN01")', sodgo)
+        self.assertIn('MoveToCampaign("SoD")', sodgo)
         helper = game.baf("csrskask")
         self.assertIn("StartDialogueNoSet(Player1)", helper)
-        for forbidden in ("PickUpItem", "CSR_SKIP_SCAN", "csrs010", "TakePartyItem"):
-            self.assertNotIn(forbidden, helper)
-        self.assertNotIn("TakeCreatureItems(Player", helper)
-        self.assertEqual(1, helper.count('AddStoreItem("K#IMPORT","MISC47",1,1)'))
+        self.assertIn('StartCutSceneEx("csrsodgo",FALSE)', helper)
+        self.assertIn('Global("CSR_SKIP_CHOICE","GLOBAL",1)', helper)
+        self.assertIn('Global("CSR_SKIP_CHOICE","GLOBAL",3)', helper)
+        self.assertIn('LeaveAreaLUA("BD6100"', helper)
+        handoff = game.baf("csrskhnd")
+        self.assertIn('CreateCreatureObject("K#TELBGT",Player1,0,0,0)', handoff)
+        self.assertIn('SetGlobal("CSR_SKIP_ITEMS_READY","GLOBAL",1)', handoff)
         xp = game.baf("baldur")
-        self.assertEqual(1, xp.count("AddXPObject(Player1,250000)"))
+        self.assertEqual(1, xp.count('ApplySpellRES("csrxp910",Player1)'))
+        self.assertEqual(1, xp.count("DisplayStringNoName(Player1,"))
+        self.assertIn('Global("CSR_SOD_SKIP_XP_BOOST","GLOBAL",1)', xp)
         self.assertIn('AreaCheck("AR0602")', xp)
-        self.assertLess(xp.index('SetGlobal("CSR_SKIP_XP","GLOBAL",1)'), xp.index("AddXPObject"))
+        self.assertNotIn("AddXPObject(", xp)
+        self.assertLess(xp.index('SetGlobal("CSR_SKIP_XP","GLOBAL",1)'), xp.index("ApplySpellRES"))
 
-    def test_hold_backpacks_until_confirmed_no_and_leave_fresh_start_unchanged(self):
-        game = self.game()
-        _, text = game.install()
-        self.assertIn("SUCCESSFULLY INSTALLED", text)
-        blocks = probe._load_verifier().baf_blocks(game.baf("bd0103"))
-        impounds = [(trigger, action) for trigger, action in blocks if "TakeCreatureItems" in action]
-        self.assertEqual(1, len(impounds))
-        trigger, action = impounds[0]
-        self.assertIn('Global("BD_PARTY_ITEMS","BD0103",0)', trigger)
-        self.assertRegex(trigger, r'(?s)OR\(2\)\s+!Global\("SOD_fromimport","GLOBAL",1\)\s+Global\("CSR_SKIP_CHOICE","GLOBAL",2\)')
-        self.assertEqual(6, action.count("TakeCreatureItems("))
-        offer = next(t for t, a in blocks if 'CreateCreatureObject("csrskask"' in a)
-        self.assertIn('Global("BD_PARTY_ITEMS","BD0103",0)', offer)
+    def test_eeex_install_adds_standalone_modal_menu_and_dialog_fallback(self):
+        game = self.game(eeex=True)
+        result, text = game.install()
+        self.assertEqual(0, result.returncode, text)
+        self.assertNotIn("WARNING", text.upper())
+        after = game.tree()
+        self.assertIn("csrskip.menu", after)
+        self.assertIn("m_csrskp.lua", after)
+        helper = game.baf("csrskask")
+        self.assertIn('EEex_LuaAction("CSRSkip.Open()")', helper)
+        self.assertIn('Global("CSR_SKIP_UI_OPEN","GLOBAL",0)', helper)
+        self.assertIn("StartDialogueNoSet(Player1)", helper)
 
-    def test_ground_and_protected_eet_resources_are_byte_identical(self):
+    def test_protected_eet_and_palace_resources_remain_byte_identical(self):
         game = self.game(bedroom_ground=True)
         _, text = game.install()
         self.assertIn("SUCCESSFULLY INSTALLED", text)
         after = game.tree()
-        for name in ("bdsodtrn.bcs", "bd0103.are", "bd6100.are", "k#telbgt.bcs",
+        for name in ("bd0103.bcs", "bd0103.are", "bd6100.are", "k#telbgt.bcs",
                      "k#telbgt.cre", "ar0602.bcs", "campaign.2da", "startare.2da"):
             self.assertEqual(game.before[name], after[name], name)
         self.assertEqual(["csrjunk"], parse_containers(after["bd0103.are"])["UnrelatedLoot"]["items"])
 
-    def test_imported_imoen_selection_is_actual_present_only_and_avoids_party_duplicates(self):
+    def test_missing_import_container_returns_control_without_xp(self):
         game = self.game()
         _, text = game.install()
         self.assertIn("SUCCESSFULLY INSTALLED", text)
-        blocks = probe._load_verifier().baf_blocks(game.baf("csrskask"))
-        requests = [(t, a) for t, a in blocks if "GiveItem(" in a]
-        self.assertEqual(1, len(requests))
-        trigger, action = requests[0]
-        for guard in ('Global("CSR_IMOEN_IMPORT","GLOBAL",1)',
-                      '!InPartyAllowDead("IMOEN2")', 'InMyArea("IMOEN2")',
-                      '!PartyHasItem("MISC47")', 'HasItem("MISC47","IMOEN2")'):
-            self.assertIn(guard, trigger)
-        self.assertIn('ActionOverride("IMOEN2",GiveItem("MISC47","csrskask"))', action)
-        received = next((t, a) for t, a in blocks if "AddStoreItem(" in a)
-        self.assertIn('HasItem("MISC47",Myself)', received[0])
-        self.assertLess(received[1].index('DestroyItem("MISC47")'), received[1].index("AddStoreItem"))
-        bank = next((t, a) for t, a in blocks if 'TakeCreatureItems("IMOEN2",ALL)' in a)
-        self.assertIn('Global("CSR_IMOEN_IMPORT","GLOBAL",1)', bank[0])
-        self.assertNotIn("Imoen_equipment", game.baf("csrskask"))
-
-    def test_missing_imoen_delivery_returns_control_without_xp_or_native_handoff(self):
-        game = self.game()
-        _, text = game.install()
-        self.assertIn("SUCCESSFULLY INSTALLED", text)
-        blocks = probe._load_verifier().baf_blocks(game.baf("csrskask"))
-        guards = [(t, a) for t, a in blocks if "RealGlobalTimerExpired" in t]
+        blocks = probe._load_verifier().baf_blocks(game.baf("bd6100"))
+        guards = [(t, a) for t, a in blocks if '!Exists("K#ImportContainer")' in t]
         self.assertEqual(1, len(guards))
-        self.assertIn('Global("CSR_SKIP_PHASE","GLOBAL",12)', guards[0][0])
-        for statement in ('SetGlobal("CSR_SKIP_PHASE","GLOBAL",99)',
+        for statement in ('SetGlobal("CSR_SKIP_PHASE","GLOBAL",98)',
                           'SetGlobal("CSR_SKIP_FAILED","GLOBAL",1)',
                           "SetCutSceneLite(FALSE)", "EndCutSceneMode()",
                           "FadeFromColor([10.0],0)", "DisplayStringHeadNoLog(Player1,"):
             self.assertIn(statement, guards[0][1])
-        self.assertNotIn("AddXPObject", guards[0][1])
+        self.assertNotIn("csrxp910", guards[0][1])
         self.assertNotIn("K#TELBGT", guards[0][1])
-
-    def test_changed_effective_import_rule_still_writes_the_item_handoff(self):
-        game=self.game(extra_predicate=True)
-        result,text=game.install()
-        self.assertEqual(result.returncode,0,text)
-        self.assertNotIn('WARNING',text.upper())
-        self.assertIn('AddStoreItem("K#IMPORT","MISC47",1,1)',game.baf('csrskask'))
-
-    def test_missing_or_nonempty_staging_chest_installs(self):
-        for kwargs in ({'chest_treasure':True},{'missing_chest':True}):
-            with self.subTest(**kwargs):
-                game=self.game(**kwargs);result,text=game.install()
-                self.assertEqual(result.returncode,0,text)
-                self.assertNotIn('WARNING',text.upper())
-                self.assertIn('PlayerChest00',parse_containers(game.tree()['bd0103.are']))
 
     def test_missing_or_damaged_cutspy_uses_a_minimal_owned_helper(self):
         for damaged in (False, True):
@@ -291,18 +307,18 @@ class OptionalSkipInstallerTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, text)
                 self.assertNotIn("WARNING", text.upper())
                 after = game.tree()
-                creature = after["csrskask.cre"]
-                self.assertEqual(len(creature), 0x324)
-                self.assertEqual(creature[:8], b"CRE V1.0")
-                self.assertEqual(struct.unpack_from("<HHI", creature, 0x24), (1, 1, 0xd300))
-                for offset in (0x2a4, 0x2ac, 0x2b4, 0x2c0, 0x2c8):
-                    self.assertEqual(struct.unpack_from("<I", creature, offset)[0], 0)
-                slots = struct.unpack_from("<I", creature, 0x2b8)[0]
-                self.assertEqual(struct.unpack_from("<40H", creature, slots), (0xffff,) * 39 + (0,))
-                self.assertEqual(creature[0x248:0x250], b"csrskask")
-                self.assertEqual(creature[0x250:0x270], bytes(32))
-                self.assertEqual(creature[0x2cc:0x2d4], b"csrskip\0")
-                self.assertIn("StartDialogueNoSet(Player1)", game.baf("csrskask"))
+                for worker, dlg in (("csrskask", b"csrskip\0"), ("csrskhnd", b"\0" * 8)):
+                    creature = after[f"{worker}.cre"]
+                    self.assertEqual(len(creature), 0x324)
+                    self.assertEqual(creature[:8], b"CRE V1.0")
+                    self.assertEqual(struct.unpack_from("<HHI", creature, 0x24), (1, 1, 0xd300))
+                    for offset in (0x2a4, 0x2ac, 0x2b4, 0x2c0, 0x2c8):
+                        self.assertEqual(struct.unpack_from("<I", creature, offset)[0], 0)
+                    slots = struct.unpack_from("<I", creature, 0x2b8)[0]
+                    self.assertEqual(struct.unpack_from("<40H", creature, slots), (0xffff,) * 39 + (0,))
+                    self.assertEqual(creature[0x248:0x250], worker.encode())
+                    self.assertEqual(creature[0x250:0x270], bytes(32))
+                    self.assertEqual(creature[0x2cc:0x2d4], dlg)
                 for name in ("cutspy.cre", "k#telbgt.cre", "k#telbgt.bcs", "bd6100.are"):
                     self.assertEqual(after.get(name), before.get(name), name)
                 (game.root / "minimal-tail.tp2").write_text(
@@ -316,13 +332,20 @@ class OptionalSkipInstallerTests(unittest.TestCase):
                 self.assertEqual(after, game.tree())
 
     def test_second_tail_replaces_owned_hooks(self):
-        game=self.game();result,text=game.install();self.assertEqual(result.returncode,0,text)
-        first=game.tree()
-        (game.root/'second.tp2').write_text('BACKUP ~second-backup~ AUTHOR ~fixture~ LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/csrskip.tra~ BEGIN ~skip again~ INCLUDE ~chriz-sod-remix/lib/comp910.tpa~')
-        result=subprocess.run([str(WEIDU),'second.tp2','--force-install-list','0','--language','0','--no-exit-pause'],cwd=game.root,capture_output=True,text=True,timeout=60)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-        self.assertNotIn('WARNING',(result.stdout+result.stderr).upper())
-        self.assertEqual(first,game.tree())
+        game = self.game(eeex=True)
+        result, text = game.install()
+        self.assertEqual(result.returncode, 0, text)
+        first = game.tree()
+        (game.root / 'second.tp2').write_text(
+            'BACKUP ~second-backup~ AUTHOR ~fixture~ '
+            'LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/csrskip.tra~ '
+            'BEGIN ~skip again~ INCLUDE ~chriz-sod-remix/lib/comp910.tpa~'
+        )
+        result = subprocess.run([str(WEIDU), 'second.tp2', '--force-install-list', '0',
+            '--language', '0', '--no-exit-pause'], cwd=game.root, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn('WARNING', (result.stdout + result.stderr).upper())
+        self.assertEqual(first, game.tree())
 
     def test_public_platform_and_prerequisite_gates_do_not_mutate_resources(self):
         for kwargs in ({"eet": False}, {"missing_dependency": 160}):

@@ -20,7 +20,7 @@ class RecruitmentTests(InstallerFixture):
         for name in names:
             old = self.source / "weidu_external/backup/chriz-sod-remix/198" / name
             (self.override / name).write_bytes(old.read_bytes() if old.is_file() else source.read(name))
-        (self.game / "test.tp2").write_text('BACKUP ~test-backup~ AUTHOR ~test~ BEGIN ~198 fixture~\nINCLUDE ~chriz-sod-remix/lib/comp198.tpa~\n')
+        (self.game / "test.tp2").write_text('BACKUP ~test-backup~ AUTHOR ~test~\nLANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~\nBEGIN ~198 fixture~\nINCLUDE ~chriz-sod-remix/lib/comp198.tpa~\n')
 
     def apply(self):
         result = self.run_weidu("test.tp2", "--force-install-list", "0")
@@ -32,6 +32,17 @@ class RecruitmentTests(InstallerFixture):
 
     def test_normal_resources(self):
         self.apply()
+        bd0010 = self.decompile("bd0010.bcs")
+        self.assertRegex(
+            bd0010,
+            r'(?i)OR\(2\)\s+Global\("NEWGAME_SOD","GLOBAL",1\)\s+!StateCheck\("branwen",STATE_REALLY_DEAD\)',
+        )
+        low = bd0010.lower()
+        self.assertIn('actionoverride("branwen",setglobal("k#partysod","locals",1))', low)
+        self.assertLess(
+            low.index('actionoverride("branwen",setglobal("k#partysod","locals",1))'),
+            low.index('moveglobal("bd0010","branwen"'),
+        )
 
     def test_missing_donor_and_recruitment_table(self):
         (self.override / "xan6.cre").unlink()

@@ -1,0 +1,142 @@
+-- chriz-sod-remix #910: standalone UI-mod-safe modal prompt after BG1 ENDMOVIE.
+-- Loaded via EEex_Menu_LoadFile("CSRSKIP") from M_CSRSKP.lua; never patches UI.MENU.
+
+menu
+{
+	name 'CSR_SKIP_MENU'
+	align center center
+	modal
+	ignoreEsc
+	onOpen "CSRSkip._OnOpen()"
+
+	-- Outer framed dark panel (procedural rectangle 4 + solid dark backing for
+	-- guaranteed contrast across Vanilla, LeUI-SoD, Dragonspear UI++ and InfinityUI++).
+	label
+	{
+		area 0 0 600 468
+		rectangle 4
+		rectangle opacity 245
+	}
+	label
+	{
+		area 8 8 584 452
+		fill 18 16 14 238
+	}
+
+	-- Header title and gold rule
+	label
+	{
+		area 24 22 552 36
+		text lua "CSRSkip.GetTitle()"
+		text style "title"
+		text color 235 206 142 255
+		text align center center
+	}
+	label
+	{
+		area 32 64 536 2
+		fill 158 130 82 190
+	}
+
+	-- Description / confirmation body
+	label
+	{
+		area 36 80 528 96
+		text lua "CSRSkip.GetBody()"
+		text style "normal"
+		text color 234 226 208 255
+		text align center top
+	}
+
+	-- Step 0: three main choices using native GUIOSTCL button styling
+	button
+	{
+		enabled "CSRSkip.step == 0"
+		area 149 182 302 44
+		bam GUIOSTCL
+		align center center
+		text lua "CSRSkip.L.btn_play"
+		text style "button"
+		action "CSRSkip.Select(2)"
+	}
+	label
+	{
+		enabled "CSRSkip.step == 0"
+		area 36 228 528 24
+		text lua "CSRSkip.L.sub_play"
+		text style "normal"
+		text color 198 190 174 255
+		text align center top
+	}
+
+	button
+	{
+		enabled "CSRSkip.step == 0"
+		area 149 264 302 44
+		bam GUIOSTCL
+		align center center
+		text lua "CSRSkip.L.btn_skip_keep"
+		text style "button"
+		action "CSRSkip.Select(3)"
+	}
+	label
+	{
+		enabled "CSRSkip.step == 0"
+		area 36 310 528 24
+		text lua "CSRSkip.L.sub_skip_keep"
+		text style "normal"
+		text color 198 190 174 255
+		text align center top
+	}
+
+	button
+	{
+		enabled "CSRSkip.step == 0"
+		area 149 346 302 44
+		bam GUIOSTCL
+		align center center
+		text lua "CSRSkip.L.btn_skip_boost"
+		text style "button"
+		action "CSRSkip.Select(1)"
+	}
+	label
+	{
+		enabled "CSRSkip.step == 0"
+		area 36 392 528 54
+		text lua "CSRSkip.L.sub_skip_boost"
+		text style "normal"
+		text color 235 190 112 255
+		text align center top
+	}
+
+	-- Step 1: confirmation screen (Confirm / Back)
+	label
+	{
+		enabled "CSRSkip.step == 1"
+		area 36 206 528 96
+		text lua "CSRSkip.GetConfirmDetail()"
+		text style "normal"
+		text color 235 190 112 255
+		text align center top
+	}
+	button
+	{
+		enabled "CSRSkip.step == 1"
+		area 84 352 200 44
+		bam GUIOSTUM
+		align center center
+		text lua "CSRSkip.L.btn_confirm"
+		text style "button"
+		action "CSRSkip.Confirm()"
+	}
+	button
+	{
+		enabled "CSRSkip.step == 1"
+		area 316 352 200 44
+		bam GUIOSTUM
+		align center center
+		text lua "CSRSkip.L.btn_back"
+		text style "button"
+		action "CSRSkip.Back()"
+	}
+}

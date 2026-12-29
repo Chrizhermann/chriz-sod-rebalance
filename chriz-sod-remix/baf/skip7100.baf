@@ -1,8 +1,61 @@
 IF
   Global("bd_jah_spawn","bd7100",0)
-  InPartyAllowDead("jaheira")
+  OR(2)
+    InPartyAllowDead("jaheira")
+    Global("CSR_SOD_MET_JAHEIRA","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("bd_jah_spawn","bd7100",1)
+    Continue()
+END
+
+IF
+  Global("bd_jah_spawn","bd7100",0)
+  GlobalLT("Chapter","GLOBAL",13)
+  !StateCheck("Jaheira",STATE_REALLY_DEAD)
+  BeenInParty("jaheira")
+  !InPartyAllowDead("jaheira")
+  !Global("CSR_SOD_MET_JAHEIRA","GLOBAL",1)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_jah_spawn","bd7100",1)
+    MoveGlobal("bd7100","jaheira",[3595.295])
+    ApplySpellRES("bdresurr","jaheira")
+    SmallWait(1)
+    ActionOverride("jaheira",Face(SE))
+    ApplySpellRES("bdrejuve","jaheira")
+    ChangeEnemyAlly("jaheira",NEUTRAL)
+    ChangeSpecifics("jaheira",ALLIES)
+    ActionOverride("jaheira",SetGlobal("bd_joined","locals",0))
+    ActionOverride("jaheira",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("jaheira",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("jaheira",ChangeAIScript("bdjaheir",OVERRIDE))
+    ActionOverride("jaheira",ChangeAIScript("",CLASS))
+    ActionOverride("jaheira",ChangeAIScript("bdshout",RACE))
+    ActionOverride("jaheira",ChangeAIScript("bddrui01",GENERAL))
+    ActionOverride("jaheira",ChangeAIScript("",DEFAULT))
+    ActionOverride("jaheira",SetDialogue("bdjaheir"))
+    Continue()
+END
+
+IF
+  Global("bd_jah_spawn","bd7100",0)
+  GlobalLT("Chapter","GLOBAL",13)
+  !StateCheck("Jaheira",STATE_REALLY_DEAD)
+  !BeenInParty("jaheira")
+  !InPartyAllowDead("jaheira")
+  !Global("CSR_SOD_MET_JAHEIRA","GLOBAL",1)
+THEN
+  RESPONSE #100
+    SetGlobal("bd_jah_spawn","bd7100",1)
+    SetGlobal("SPRITE_IS_DEADJAHEIRA","global",0)
+    CreateCreature("%csr110_jaheir7%",[3595.295],SE)
+    ActionOverride("jaheira",MakeGlobalOverride())
+    ChangeSpecifics("jaheira",ALLIES)
+    ActionOverride("jaheira",ChangeAIScript("bdjaheir",OVERRIDE))
+    ActionOverride("jaheira",ChangeAIScript("",CLASS))
+    ActionOverride("jaheira",ChangeAIScript("bdshout",RACE))
+    ActionOverride("jaheira",ChangeAIScript("bddrui01",GENERAL))
+    ActionOverride("jaheira",ChangeAIScript("",DEFAULT))
     Continue()
 END

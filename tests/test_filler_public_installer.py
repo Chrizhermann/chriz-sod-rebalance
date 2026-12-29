@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import struct
 import unittest
 
 try:
@@ -56,7 +57,7 @@ class FillerPublicInstallerTests(unittest.TestCase):
         shutil.copytree(corrective.ROOT / 'chriz-sod-remix',
                         self.game / 'chriz-sod-remix', dirs_exist_ok=True)
         for name, definitions in {
-            'action': '161 IncrementChapter(S:RESREF*)\n164 AddexperienceParty(I:XP*)\n259 AddXPObject(O:Object*,I:XP*)\n',
+            'action': '161 IncrementChapter(S:RESREF*)\n164 AddexperienceParty(I:XP*)\n259 AddXPObject(O:Object*,I:XP*)\n262 DisplayStringNoName(O:Object*,I:StrRef*)\n',
             'trigger': '0x4034 GlobalGT(S:Name*,S:Area*,I:Value*)\n0x4035 GlobalLT(S:Name*,S:Area*,I:Value*)\n',
             'object': ''.join(f'{20+n} Player{n}\n' for n in range(2, 7)),
         }.items():
@@ -93,21 +94,29 @@ class FillerPublicInstallerTests(unittest.TestCase):
             r'^~[^~]*SETUP-CHRIZ-SOD-REMIX\.TP2~\s+#\d+\s+#(\d+)',
             self.log.read_text(), re.I | re.M)]
 
-    def assert_preserved(self, changed):
+    def assert_preserved(self, changed, created=frozenset()):
         after = corrective.tree(self.override)
-        self.assertEqual(after.keys(), self.before.keys())
-        self.assertEqual({name for name in after if after[name] != self.before[name]}, changed)
+        self.assertEqual(set(after.keys()) - set(created), set(self.before.keys()))
+        self.assertEqual({name for name in after if after[name] != self.before.get(name)},
+                         set(changed) | set(created))
         for path, data in self.protected.items():
-            self.assertEqual(path.read_bytes(), data, str(path))
+            if not path.name.lower().endswith('.tlk') or not created:
+                self.assertEqual(path.read_bytes(), data, str(path))
 
     def assert_xp_contract(self):
+        spl = (self.override / 'csrxp260.spl').read_bytes()
+        self.assertEqual(spl[:8], b'SPL V1  ')
+        fx_off = struct.unpack_from('<I', spl, 0x6A)[0]
+        self.assertEqual(struct.unpack_from('<HBBiiBB', spl, fx_off), (104, 2, 0, 20000, 0, 1, 0))
         actual = corrective.compact(self.fixture_game.decompile('bd4000.bcs'))
         self.assertIn(corrective.compact(FOREIGN_XP), actual)
         self.assertIn('INCREMENTCHAPTER("CHPTXT11")', actual)
         self.assertIn('SETGLOBAL("BD_NPC_CAMP_CHAPTER","GLOBAL",5)', actual)
         self.assertIn('ENDCUTSCENEMODE()', actual)
         for member in range(1, 7):
-            self.assertEqual(actual.count(f'ADDXPOBJECT(PLAYER{member},20000)'), 1)
+            self.assertEqual(actual.count(f'APPLYSPELLRES("CSRXP260",PLAYER{member})'), 1)
+        self.assertNotIn('ADDXPOBJECT(', actual)
+        self.assertEqual(actual.count('DISPLAYSTRINGNONAME(PLAYER1,'), 1)
         self.assertEqual(actual.count('ADDEXPERIENCEPARTY(106800)'), 1)
         self.assertNotIn('ADDEXPERIENCEPARTY(3200)', actual)
 
@@ -119,7 +128,8 @@ class FillerPublicInstallerTests(unittest.TestCase):
     def test_public265_with240_applies_all_repairs_and_future_xp_only(self):
         self.prepare()
         self.fixture_game.assert_success(self.install())
-        self.assert_preserved({'BD5000.ARE','BD5110.ARE','BD5000.BCS','BDASHIRU.BCS','BD4000.BCS'})
+        self.assert_preserved({'BD5000.ARE','BD5110.ARE','BD5000.BCS','BDASHIRU.BCS','BD4000.BCS'},
+                              created={'CSRXP260.SPL'})
         self.assertEqual(self.installed_components(), [260,240,265])
         self.assert_xp_contract()
         self.assertEqual(corrective.compact(self.fixture_game.decompile('bdashiru.bcs')),
@@ -130,7 +140,8 @@ class FillerPublicInstallerTests(unittest.TestCase):
     def test_public265_without240_still_removes_globally_banned_summons(self):
         self.prepare(prerequisites=(260,))
         self.fixture_game.assert_success(self.install())
-        self.assert_preserved({'BD5000.ARE','BD5110.ARE','BD5000.BCS','BDASHIRU.BCS','BD4000.BCS'})
+        self.assert_preserved({'BD5000.ARE','BD5110.ARE','BD5000.BCS','BDASHIRU.BCS','BD4000.BCS'},
+                              created={'CSRXP260.SPL'})
         self.assertEqual(self.installed_components(), [260,265])
         self.assert_xp_contract()
         self.assertEqual(corrective.compact(self.fixture_game.decompile('bdashiru.bcs')),

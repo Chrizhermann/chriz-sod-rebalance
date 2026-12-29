@@ -1,12 +1,49 @@
-// Must write 2, not 1: BD_SPAWN_SAFANA is a 3-state machine.
-// 1 = "Safana in tavern, Coran breakup scene pending" — BD0110.baf
-// fires the scene on ==1 and puppets the party's own Safana (PT-3).
-// 2 = scene resolved, the only value nothing in BD0110 reacts to.
 IF
   Global("BD_SPAWN_SAFANA","BD0110",0)
-  InPartyAllowDead("safana")
+  OR(2)
+    InPartyAllowDead("safana")
+    Global("CSR_SOD_MET_SAFANA","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("BD_SPAWN_SAFANA","BD0110",2)
     Continue()
+END
+
+IF
+  Global("BD_SPAWN_SAFANA","BD0110",0)
+  BeenInParty("safana")
+  !InPartyAllowDead("safana")
+  !Global("CSR_SOD_MET_SAFANA","GLOBAL",1)
+THEN
+  RESPONSE #100
+    MoveGlobal("BD0110","safana",[889.620])
+    ApplySpellRES("bdresurr","safana")
+    SmallWait(1)
+    ActionOverride("safana",Face(N))
+    ApplySpellRES("bdrejuve","safana")
+    ChangeEnemyAlly("safana",NEUTRAL)
+    ChangeSpecifics("safana",ALLIES)
+    ActionOverride("safana",SetGlobal("bd_joined","locals",0))
+    ActionOverride("safana",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("safana",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("safana",ChangeAIScript("bdsafana",OVERRIDE))
+    ActionOverride("safana",ChangeAIScript("DEFAULT",CLASS))
+    ActionOverride("safana",ChangeAIScript("",RACE))
+    ActionOverride("safana",ChangeAIScript("",GENERAL))
+    ActionOverride("safana",ChangeAIScript("",DEFAULT))
+    ActionOverride("safana",SetDialogue("bdsafana"))
+    SetGlobal("BD_SPAWN_SAFANA","BD0110",1)
+    Continue()
+END
+
+IF
+  Global("BD_SPAWN_SAFANA","BD0110",0)
+  !BeenInParty("safana")
+  !InPartyAllowDead("safana")
+  !Global("CSR_SOD_MET_SAFANA","GLOBAL",1)
+THEN
+  RESPONSE #100
+    CreateCreature("safana7",[889.620],N)
+    ActionOverride("safana",MakeGlobalOverride())
+    SetGlobal("BD_SPAWN_SAFANA","BD0110",1)
 END

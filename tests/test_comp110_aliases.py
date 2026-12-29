@@ -39,13 +39,47 @@ END
 def write_alias_fixture(game, source=None, expected=None):
     write_fake_game(game)
     for name, extra in {
-        'action': '2 ActionOverride(O:Actor*,A:Action*)\n21 SmallWait(I:Wait*)\n'
-                  '76 LeaveParty()\n',
-        'trigger': '0x4035 GlobalLT(S:Name*,S:Area*,I:Value*)\n'
-                   '0x40CB InMyArea(O:Object*)\n0x40D3 InPartyAllowDead(O:Object*)\n',
+        'action': '2 ActionOverride(O:Actor*,A:Action*)\n'
+                  '7 CreateCreature(S:NewObject*,P:Location*,I:Face*DIR)\n'
+                  '21 SmallWait(I:Wait*)\n'
+                  '60 ChangeAIScript(S:ScriptFile*,I:Level*Scrlev)\n'
+                  '76 LeaveParty()\n'
+                  '84 Face(I:Direction*DIR)\n'
+                  '108 EscapeAreaMove(S:Area*,I:X*,I:Y*,I:Face*DIR)\n'
+                  '138 SetDialogue(S:DialogFile*)\n'
+                  '153 ChangeEnemyAlly(O:Object*,I:Value*EA)\n'
+                  '157 ChangeSpecifics(O:Object*,I:Value*Specific)\n'
+                  '160 ApplySpellRES(S:RES*,O:Target)\n'
+                  '197 MoveGlobal(S:Area*,O:Object*,P:Point*)\n'
+                  '240 ReallyForceSpellDeadRES(S:RES*,O:Target)\n'
+                  '244 SaveLocation(S:Area*,S:Global*,P:Point*)\n'
+                  '245 SaveObjectLocation(S:Area*,S:Global*,O:Object*)\n'
+                  '379 TakeCreatureItems(O:Object*,I:Type*TAKEITM)\n'
+                  '383 MakeGlobalOverride()\n',
+        'trigger': '0x4018 Range(O:Object*,I:Range*)\n'
+                   '0x4034 GlobalGT(S:Name*,S:Area*,I:Value*)\n'
+                   '0x4035 GlobalLT(S:Name*,S:Area*,I:Value*)\n'
+                   '0x4037 StateCheck(O:Object*,I:State*State)\n'
+                   '0x4051 Dead(S:Name*)\n'
+                   '0x407D IsOverMe(O:Object*)\n'
+                   '0x40A5 Name(S:Name*,O:Object*)\n'
+                   '0x40CB InMyArea(O:Object*)\n'
+                   '0x40D3 InPartyAllowDead(O:Object*)\n'
+                   '0x40DF BeenInParty(S:Name*)\n'
+                   '0x40E0 NextTriggerObject(O:Object*)\n'
+                   '0x40E5 Switch(S:Global*,S:Area*)\n',
     }.items():
         path = game / 'override' / f'{name}.ids'
         path.write_text(path.read_text() + extra, encoding='ascii')
+    for name, content in {
+        'dir': 'IDS\n0 S\n2 SW\n4 W\n6 NW\n8 N\n10 NE\n12 E\n13 SEE\n14 SE\n15 SSE\n',
+        'ea': 'IDS\n128 NEUTRAL\n',
+        'scrlev': 'IDS\n0 OVERRIDE\n4 CLASS\n5 RACE\n6 GENERAL\n7 DEFAULT\n',
+        'specific': 'IDS\n2 ALLIES\n15 ALLIES_NEUTRAL\n16 ALLIES_NEUTRAL2\n19 NEUTRALS\n',
+        'state': 'IDS\n0x00000FC0 STATE_REALLY_DEAD\n',
+        'takeitm': 'IDS\n0 ALL\n',
+    }.items():
+        (game / 'override' / f'{name}.ids').write_text(content, encoding='ascii')
     (game/'override/bd0120.are').write_bytes(b'AREAV1.0')
     shutil.copytree(ROOT / 'chriz-sod-remix', game / 'chriz-sod-remix')
     fixture = game / 'fixture'
@@ -56,7 +90,7 @@ def write_alias_fixture(game, source=None, expected=None):
         expected = strip_block('O#XAN', clean=True) + FOREIGN + strip_block('LK#YESLK', clean=True)
     (fixture / 'bd0103.baf').write_text(source, encoding='ascii')
     (fixture / 'expected.baf').write_text(expected, encoding='ascii')
-    areas = ['bd0101', 'bd0108', 'bd0110', 'bd0111', 'bd1000', 'bd2000', 'bd2100', 'bd7000', 'bd7100']
+    areas = ['bd0101', 'bd0108', 'bd0110', 'bd0111', 'bd1000', 'bd2000', 'bd2100', 'bd7000', 'bd7100', 'bdbaldur', 'bdparty']
     for area in areas:
         (fixture / f'{area}.baf').write_text('IF True() THEN RESPONSE #100 Continue() END\n')
     (fixture / 'setup-fixture.tp2').write_text('BACKUP ~fixture-backup~ AUTHOR ~test~ BEGIN ~fixture~\n' +
@@ -173,7 +207,8 @@ class RenamedCompanionTests(unittest.TestCase):
         after = tree(self.game / 'override')
         changed = {k for k in before if before[k] != after[k]}
         self.assertEqual(changed, {'BD0103.BCS', 'BD0101.BCS', 'BD0108.BCS', 'BD0110.BCS',
-                         'BD0111.BCS', 'BD1000.BCS', 'BD2000.BCS', 'BD2100.BCS', 'BD7000.BCS', 'BD7100.BCS'})
+                         'BD0111.BCS', 'BD1000.BCS', 'BD2000.BCS', 'BD2100.BCS', 'BD7000.BCS',
+                         'BD7100.BCS', 'BDBALDUR.BCS', 'BDPARTY.BCS'})
         self.assertEqual(before.keys(), after.keys())
 
 

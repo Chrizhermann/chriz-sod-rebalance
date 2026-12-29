@@ -2,7 +2,7 @@
 // unrelated bridge victory actions and the actor's installed build are kept.
 INCLUDE ~chriz-sod-remix/lib/overwrite_tail.tpa~
 INCLUDE ~chriz-sod-remix/lib/comp197_bridge.tpa~
-LOAD_TRA ~chriz-sod-remix/languages/english/csr197skie.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/csr197skie.tra~
 OUTER_SET csr197_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr197_shift = 200000 END
 OUTER_SET csr197_field_text = 66436 + csr197_shift

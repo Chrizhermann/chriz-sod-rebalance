@@ -1,5 +1,74 @@
 # Changelog
 
+## v0.6.20 - 2026-12-28
+
+- **256, 257 — Live-switchable Boareskyr bridge mage sequencers (`comp256_ai.tpa`):**
+  Gates both `challenge == 1` `CSR256_SEQUENCE` blocks (payload reservation and
+  firing) in `CSR26FMX.BCS` and `CSR26CMX.BCS` on
+  `!Global("CBR_CHM_BRIDGE_SEQ_OFF","GLOBAL",1)`. Setting
+  `CBR_CHM_BRIDGE_SEQ_OFF` to `1` lets both Insane mages fall through cleanly
+  to their ordinary spell priority blocks bidirectionally without swapping
+  scripts, enabling *Adventurer's Run (Silver)* and live Challenge Mode toggles.
+
+## v0.6.19 - 2026-12-28
+
+- **140, 145, 160:** True direct start in the Ducal Palace bedroom (`BD0103`) —
+  patches `SODSTRTA.2DA` and `SODSTPOS.2DA` straight to `BD0103` so the skipped
+  Korlasz starting dungeon (`BD0120`) never loads on either a fresh SoD start or
+  a BG1→SoD import (eliminating the dungeon flash, transition waits, `bdrejuve`
+  sound spam, 30k gold ping-pong, and 3× closed dungeon journal chimes).
+  Migrates essential `BD0120`/`BDINTRO` bootstrap (EET `NEWGAME_SOD` +
+  alignment-weighted Bhaalspawn abilities `SPIN101–106`, staged Player1 starter
+  gear, `BDKEYR`, `BD_TAKEN_GOLD=30000`, and dynamic extraction of vanilla +
+  third-party mod `BDINTRO` companion rewires) cleanly into `BD0103.BCS`, zeroes
+  the static `BDIMOEN` schedule in `BD0103.ARE`, and marks imported `IMOEN2`
+  with `K#PartySoD=1`.
+- **150, 170, 177, 180:** Clearer opening palace guidance (initial *The Ducal
+  Palace Celebration* quest journal `@15011` and pre-celebration servant lines)
+  and **post-War-Council Korlasz** (`GlobalGT("bd_plot","GLOBAL",51)` +
+  `Global("CSR_COUNCIL_DONE","GLOBAL",1)` mirrored from `BD0102`'s
+  `bd_plot_003=2` and `BDBELT 41`), so both BG1 imports and solo SoD direct
+  starters can visit Baldur's Gate, recruit companions, and gear up before
+  triggering the basement jailbreak.
+- **175, 176, 177, 215, 220, 225, 260, 265, 270:** Silent, consolidated XP
+  payouts via a clean-room MR-bypassing `op104` `.SPL` (`lib/xp_silent.tpa`)
+  with a single feedback line (zero stacked `AddXPObject` audio spam) and merged
+  party XP calls (`220`: `128,700`, `270`: `17,200`).
+- **198, 294:** Fresh SoD starts (`NEWGAME_SOD=1`) ignore EET's unfreed BG1
+  Branwen statue state so Branwen spawns normally in `BD0010` (BG1 imports still
+  respect a never-freed statue), and BG1-dismissed companions receive
+  `K#PartySoD=1` before `MoveGlobal`. Direct BG2:SoA starts (`NEWGAME_SOA=1`) no
+  longer invoke `#294`'s `CSR_ImoenSoA_Dual()`.
+- **910, 292–294:** Moves the optional EET SoD Skip to right after BG1's
+  `ENDMOVIE` in `BDSODTRN.BCS` (before `SODCIN01` and `BD0103`), rendered as a
+  standalone UI-mod-safe EEex in-game modal (`CSRSKIP.MENU` / `M_CSRSKP.lua`,
+  automatic `csrskip.dlg` fallback without EEex) with 3 confirmed choices:
+  *Play Siege of Dragonspear*, *Skip SoD (Keep Current XP)*, and *Skip SoD
+  (+250,000 XP)* (silent `csrxp910.spl` in `AR0602`, explicitly warns about
+  Challenge Mode certification). Exports `CSR_SOD_SKIPPED` and
+  `CSR_SOD_SKIP_XP_BOOST` (`GLOBAL`) for Challenge Mode certification, gates
+  both `BGDIALOG.2DA` and `BDDIALOG.2DA` during Imoen's handover, and hosts
+  `292–294` preparation directly on the `BD6100` skip worker (`csrskhnd.bcs`).
+
+## v0.6.18 - 2026-12-09
+
+- **110, 198, 210:** Preserve carried BG1/SoD companion continuity across all
+  SoD areas and camps (`CSR_SOD_MET_*` tracking, duplicate-spawn suppression,
+  camp travel in `BDPARTY`/`BD1000`/`BD7100`, Rasaad rejoin continuity, early
+  BG1 companion boot/camp dialogue & carried-only roster rows `13`–`17`, and
+  `BDPFAUG`/`BDTROLL2` in-party dialogue guards for Viconia and Dorn).
+- **115:** Fix carried Khalid & Jaheira cross-area detection, add Jaheira
+  party/solo Bridgefort greetings, restore Bridgefort Wardstone portal re-entry
+  (`BDCUT24.BCS`) and hostile surrender progression (`BD2000.BCS`), and route
+  Bridgefort Spellstone in-party Khalid interjections through `KHALIJ`/`BDKHALIJ`
+  instead of `BDKHALID`.
+- **256, 258:** Lock `BD2000` exits (`NOTRAVEL`, Bridgefort gate `TranBD2100`,
+  Wardstone circle `Teleport_outside`, NE cave `Tranbd2010`) and resting
+  (`NOREST`) after the Siege Break while the Boareskyr Bridge demolition battle
+  is active (restoring everything on victory), add an active *The Siege of
+  Dragonspear* assault journal entry (`@25617`), and trigger an unbreakable
+  `GameOver` cutscene plus 6-second area-script fallback when the timer expires.
+
 ## v0.6.17 - 2026-11-08
 
 - **Every component writes its decided result, whatever the game files hold.**

@@ -27,7 +27,10 @@ class AuthoredPrologueTests(InstallerFixture):
     def apply(self,component,body=None,second=False):
         name='second' if second else 'apply'
         if body is None: body=f'INCLUDE ~chriz-sod-remix/lib/comp{component}.tpa~'
-        (self.game/(name+'.tp2')).write_text(f'BACKUP ~{name}-backup~ AUTHOR ~fixture~ BEGIN ~component {component}~\n'+body,encoding='utf-8')
+        (self.game/(name+'.tp2')).write_text(
+            f'BACKUP ~{name}-backup~ AUTHOR ~fixture~\n'
+            'LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~\n'
+            f'BEGIN ~component {component}~\n'+body,encoding='utf-8')
         self.assert_success(self.run_weidu(name+'.tp2','--force-install-list','0'))
 
     def test_100_native_chances_and_changed_fields_have_identical_owned_output(self):
@@ -120,9 +123,11 @@ class AuthoredPrologueTests(InstallerFixture):
         self.apply(140)
         intro=self.decompile('bdintro.bcs');area=self.decompile('bd0120.bcs')
         self.assertNotIn('"intro_follower1"',intro)
+        self.assertNotIn('ApplySpellRES("bdrejuve",Player1)',intro)
         self.assertIn('ActionOverride("minsc",JoinPartyOverride())',intro)
         self.assertIn('StartCutSceneEx("bdintro",TRUE)',area)
-        self.assertIn('StartCutSceneEx("bdcut00z",FALSE)',area)
+        self.assertIn('SetGlobal("CSR_EXIT0120","GLOBAL",1)',area)
+        self.assertNotIn('StartCutSceneEx("bdcut00z"',area)
         first={n:(self.override/n).read_bytes() for n in ('bdintro.bcs','bd0120.bcs','bdsodtrn.bcs')}
         self.apply(140,second=True)
         for n,raw in first.items():self.assertEqual(raw,(self.override/n).read_bytes(),n)
@@ -162,12 +167,19 @@ class AuthoredPrologueTests(InstallerFixture):
         self.assertFalse((self.override/'csrserv.cre').exists())
 
     def test_160_normal_and_second_tail_keep_one_import_and_swap(self):
-        self.seed(160,'imoen2.cre bddialog.2da bd0120.bcs bd0103.bcs')
+        self.seed(160,'imoen2.cre bddialog.2da bd0120.bcs bd0103.bcs bd0103.are')
         self.apply(160)
         data=(self.override/'csrimo.cre').read_bytes()
         self.assertGreaterEqual(struct.unpack_from('<I',data,0x18)[0],64000)
         self.assertEqual(data[0x280:0x286],b'IMOEN2')
-        names=('csrimo.cre','bddialog.2da','bd0120.bcs','bd0103.bcs','csrimoen.dlg')
+        area=(self.override/'bd0103.are').read_bytes()
+        ao,ac=struct.unpack_from('<IH',area,0x54)
+        for i in range(ac):
+            at=ao+i*0x110
+            cre=area[at+0x80:at+0x88].split(b'\0')[0].upper()
+            if cre==b'BDIMOEN':
+                self.assertEqual(struct.unpack_from('<I',area,at+0x40)[0],0)
+        names=('csrimo.cre','bddialog.2da','bd0120.bcs','bd0103.bcs','bd0103.are','csrimoen.dlg')
         before={n:(self.override/n).read_bytes() for n in names}
         self.apply(160,second=True)
         for n,raw in before.items(): self.assertEqual((self.override/n).read_bytes(),raw,n)
@@ -198,8 +210,13 @@ class AuthoredPrologueTests(InstallerFixture):
         self.apply(170)
         for n,k in (('csrkorl',1),('csrhass',3),('csrvhas',2),('csrsill',4),('csrpori',1)):
             raw=(self.override/(n+'.cre')).read_bytes();self.assertEqual(raw[0x273],k)
-        self.assertIn('CreateCreature("csrkorl",[1003.298],SW)',self.decompile('bd0116.bcs'))
-        first={n:(self.override/n).read_bytes() for n in ('bd0116.bcs','bd0102.bcs','csrkorl.cre','csrhass.cre','csrpori.cre','bdkorlas.dlg')}
+        bd0116=self.decompile('bd0116.bcs')
+        self.assertIn('CreateCreature("csrkorl",[1003.298],SW)',bd0116)
+        self.assertIn('GlobalGT("bd_plot","GLOBAL",51)',bd0116)
+        self.assertIn('Global("CSR_COUNCIL_DONE","GLOBAL",1)',bd0116)
+        self.assertIn('SetGlobal("CSR_COUNCIL_DONE","GLOBAL",1)',self.decompile('bd0102.bcs'))
+        self.assertIn('Global("BD_KORLAS_FREED","BD0116",1)',self.decompile('bdkorlas.bcs'))
+        first={n:(self.override/n).read_bytes() for n in ('bd0116.bcs','bd0102.bcs','bdkorlas.bcs','csrkorl.cre','csrhass.cre','csrpori.cre','bdkorlas.dlg')}
         self.apply(170,second=True)
         for n,raw in first.items():self.assertEqual(raw,(self.override/n).read_bytes(),n)
 
@@ -419,9 +436,11 @@ class AuthoredPrologueTests(InstallerFixture):
         self.assertFalse((self.override/'k#telbgt.bcs').exists())
 
     def test_award_sections_create_missing_blocks_and_repeat_once(self):
-        cases=((215,'bd7100.bcs',16500),(220,'bd1200.bcs',106700),
-               (260,'bd4000.bcs',103600),(270,'bd5300.bcs',5200))
-        for component,name,amount in cases:
+        cases=((215,'bd7100.bcs',16500,16500,'csrxp215',10000),
+               (220,'bd1200.bcs',106700,128700,None,0),
+               (260,'bd4000.bcs',103600,103600,'csrxp260',20000),
+               (270,'bd5300.bcs',5200,17200,None,0))
+        for component,name,amount,party_total,spl_name,flat_xp in cases:
             with self.subTest(component=component):
                 source=(self.game/f'chriz-sod-remix/lib/comp{component}.tpa').read_text(encoding='utf-8')
                 source=source[source.index('INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~'):]
@@ -432,17 +451,23 @@ class AuthoredPrologueTests(InstallerFixture):
                 self.assert_success(self.run_weidu(name1+'.tp2','--force-install-list','0'))
                 raw=(self.override/name).read_bytes()
                 actual=self.decompile(name)
-                self.assertEqual(actual.count(f'AddexperienceParty({amount})'),2 if component==270 else 1)
+                self.assertEqual(actual.count(f'AddexperienceParty({party_total})'),2 if component==270 else 1)
+                self.assertNotIn('AddXPObject(',actual)
+                if spl_name:
+                    spl=(self.override/(spl_name+'.spl')).read_bytes()
+                    fx_off=struct.unpack_from('<I',spl,0x6a)[0]
+                    self.assertEqual(struct.unpack_from('<HBBiiBB',spl,fx_off),(104,2,0,flat_xp,0,1,0))
+                    self.assertEqual(actual.count(f'ApplySpellRES("{spl_name}",Player1)'),1)
                 (self.game/(name1+'b.tp2')).write_text(f'BACKUP ~{name1}b-backup~ AUTHOR ~fixture~ BEGIN ~award~\n'+body,encoding='utf-8')
                 self.assert_success(self.run_weidu(name1+'b.tp2','--force-install-list','0'))
                 self.assertEqual((self.override/name).read_bytes(),raw)
 
     def test_native_awards_preserve_every_unowned_story_block(self):
-        cases=((215,'bd7100.bcs',16500,'IncrementChapter("SODTXT9")'),
-               (220,'bd1200.bcs',106700,'SetGlobal("BD_DOD_COLDH_DEFEATED"'),
-               (260,'bd4000.bcs',103600,'IncrementChapter("chptxt11")'),
-               (270,'bd5300.bcs',5200,'Switch("bd_sdd350_ihj","bd5300")'))
-        for component,name,amount,owned in cases:
+        cases=((215,'bd7100.bcs',16500,16500,'IncrementChapter("SODTXT9")'),
+               (220,'bd1200.bcs',106700,128700,'SetGlobal("BD_DOD_COLDH_DEFEATED"'),
+               (260,'bd4000.bcs',103600,103600,'IncrementChapter("chptxt11")'),
+               (270,'bd5300.bcs',5200,17200,'Switch("bd_sdd350_ihj","bd5300")'))
+        for component,name,amount,party_total,owned in cases:
             with self.subTest(component=component):
                 self.seed(component,name)
                 original=self.decompile(name)
@@ -455,7 +480,8 @@ class AuthoredPrologueTests(InstallerFixture):
                 actual=self.decompile(name)
                 for block in re.findall(r'^IF\n.*?^END',original,re.M|re.S):
                     if owned.lower() not in block.lower(): self.assertIn(block,actual)
-                self.assertEqual(actual.count(f'AddexperienceParty({amount})'),2 if component==270 else 1)
+                self.assertEqual(actual.count(f'AddexperienceParty({party_total})'),2 if component==270 else 1)
+                self.assertNotIn('AddXPObject(',actual)
 
     def test_280_public_install_with_missing_optional_scripts(self):
         (self.override/'bd0120.are').write_bytes(b'AREAV1.0')

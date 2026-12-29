@@ -1,19 +1,79 @@
-// chriz-sod-remix component 160 — BD0103 Imoen swap state machine.
-// Invariant: never two living IMOEN2 death variables in one area
-// (research 10b §3 — three palace CREs share her DV). Stages:
-//   0 -> destroy the pre-placed scene actor (BDIMOEN.CRE at
-//        (221,459); the only IMOEN2 in BD0103 at arrival — the
-//        imported instance is still parked in BD0120).
-//   1 -> one script pass later (the queued DestroySelf has
-//        resolved): import = MoveGlobal pulls the parked import
-//        from BD0120; fresh = spawn csrimo at the actor's exact
-//        spot/facing (BD0103.are actor 0: (221,459), orient 8=N).
-//   2 -> done.
-// The stage-1 blocks sit ABOVE the stage-0 block so they can
-// never fire in the same pass that queued the DestroySelf.
-// Everything Continue()s: component 150's arrival flag pre-sets
-// (EXTEND_TOP'd earlier = below us) still run on the first pass.
+// chriz-sod-remix component 160 — BD0103 Imoen handling.
+// Static BDIMOEN actor in BD0103.ARE is schedule-zeroed at install time so
+// there are never two IMOEN2 death variables in BD0103.
+//
+// Cases on first arrival in BD0103 (all in Pass 1, Continue()-chained):
+//   1. Imported BG1 Imoen already in the party -> keep her in the party,
+//      attach csrimoxp race ladder, mark CSR_IMOEN_IMPORT/JOINED/STAGE.
+//   2. Imported BG1 Imoen not currently in party (dismissed in BG1, alive) ->
+//      MoveGlobal her to [221.459] facing N with csrimoen dialog + csrimoxp.
+//   3. Fresh SoD start OR Imoen never joined in BG1 -> spawn csrimo at
+//      [221.459] facing N.
+//   4. Imported BG1 Imoen dead -> mark stage done (respect death).
+//   5. Backwards-compat fallback if an old save came through BD0120 with
+//      CSR_IMOEN_STAGE=1 already set -> move or spawn as before.
 
+IF
+  Global("CSR_IMOEN_STAGE","BD0103",0)
+  Global("SOD_fromimport","global",1)
+  InPartyAllowDead("IMOEN2")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_IMOEN_STAGE","BD0103",2)
+    SetGlobal("CSR_IMOEN_IMPORT","GLOBAL",1)
+    SetGlobal("CSR_IMOEN_JOINED","GLOBAL",1)
+    SetGlobal("BD_Imoen_Items","GLOBAL",1)
+    ActionOverride("IMOEN2",SetGlobal("K#PartySoD","LOCALS",1))
+    ActionOverride("IMOEN2",ChangeAIScript("csrimoxp",RACE))
+    Continue()
+END
+
+IF
+  Global("CSR_IMOEN_STAGE","BD0103",0)
+  Global("SOD_fromimport","global",1)
+  !InPartyAllowDead("IMOEN2")
+  BeenInParty("IMOEN2")
+  !Dead("IMOEN2")
+  !StateCheck("IMOEN2",STATE_REALLY_DEAD)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_IMOEN_STAGE","BD0103",2)
+    SetGlobal("CSR_IMOEN_IMPORT","GLOBAL",1)
+    ActionOverride("IMOEN2",SetGlobal("K#PartySoD","LOCALS",1))
+    MoveGlobal("BD0103","IMOEN2",[221.459])
+    ActionOverride("IMOEN2",Face(N))
+    ActionOverride("IMOEN2",SetDialogue("csrimoen"))
+    ActionOverride("IMOEN2",ChangeAIScript("csrimoxp",RACE))
+    Continue()
+END
+
+IF
+  Global("CSR_IMOEN_STAGE","BD0103",0)
+  OR(2)
+    !Global("SOD_fromimport","global",1)
+    !BeenInParty("IMOEN2")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_IMOEN_STAGE","BD0103",2)
+    CreateCreature("csrimo",[221.459],N)
+    Continue()
+END
+
+IF
+  Global("CSR_IMOEN_STAGE","BD0103",0)
+  Global("SOD_fromimport","global",1)
+  !InPartyAllowDead("IMOEN2")
+  BeenInParty("IMOEN2")
+  OR(2)
+    Dead("IMOEN2")
+    StateCheck("IMOEN2",STATE_REALLY_DEAD)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_IMOEN_STAGE","BD0103",2)
+    Continue()
+END
+
+// Legacy fallback for saves that already passed stage 0 before this update.
 IF
   Global("CSR_IMOEN_STAGE","BD0103",1)
   Global("CSR_IMOEN_IMPORT","GLOBAL",1)
@@ -32,15 +92,5 @@ THEN
   RESPONSE #100
     SetGlobal("CSR_IMOEN_STAGE","BD0103",2)
     CreateCreature("csrimo",[221.459],N)
-    Continue()
-END
-
-IF
-  Global("CSR_IMOEN_STAGE","BD0103",0)
-  GlobalLT("BD_PLOT","GLOBAL",51)
-THEN
-  RESPONSE #100
-    SetGlobal("CSR_IMOEN_STAGE","BD0103",1)
-    ActionOverride("IMOEN2",DestroySelf())
     Continue()
 END

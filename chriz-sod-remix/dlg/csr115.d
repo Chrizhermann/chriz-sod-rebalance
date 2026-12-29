@@ -280,16 +280,18 @@ END
 
 IF %csr115_weight_csr115_24% ~~ THEN BEGIN %csr115_bdjaheir_104%
   SAY @42
-  IF ~~ THEN REPLY @43  GOTO 29
-  IF ~~ THEN REPLY #%csr115_s42325%  GOTO 28
-  IF ~~ THEN REPLY #%csr115_s42326%  GOTO 28
+  IF ~IsValidForPartyDialogue("khalid")~ THEN EXTERN ~%csr115_kh_j%~ %csr115_khalij_275%
+  IF ~!IsValidForPartyDialogue("khalid")~ THEN REPLY @43  GOTO 29
+  IF ~!IsValidForPartyDialogue("khalid")~ THEN REPLY #%csr115_s42325%  GOTO 28
+  IF ~!IsValidForPartyDialogue("khalid")~ THEN REPLY #%csr115_s42326%  GOTO 28
 END
 
 IF %csr115_weight_csr115_25% ~~ THEN BEGIN %csr115_bdjaheir_105%
   SAY @44
-  IF ~~ THEN REPLY @43  GOTO 29
-  IF ~~ THEN REPLY #%csr115_s42349%  EXTERN ~bdvoghil~ 14
-  IF ~~ THEN REPLY #%csr115_s42350%  GOTO 28
+  IF ~IsValidForPartyDialogue("khalid")~ THEN EXTERN ~%csr115_kh_j%~ %csr115_khalij_276%
+  IF ~!IsValidForPartyDialogue("khalid")~ THEN REPLY @43  GOTO 29
+  IF ~!IsValidForPartyDialogue("khalid")~ THEN REPLY #%csr115_s42349%  EXTERN ~bdvoghil~ 14
+  IF ~!IsValidForPartyDialogue("khalid")~ THEN REPLY #%csr115_s42350%  GOTO 28
 END
 
 IF %csr115_weight_csr115_26% ~~ THEN BEGIN %csr115_bdjaheir_106%
@@ -299,6 +301,42 @@ IF %csr115_weight_csr115_26% ~~ THEN BEGIN %csr115_bdjaheir_106%
 SetGlobal("bd_npc_camp","locals",1)
 ~ GOTO 20
   IF ~~ THEN REPLY #%csr115_s57096%  GOTO 20
+END
+
+IF %csr115_weight_bdj107% ~~ THEN BEGIN %csr115_bdjaheir_107%
+  SAY @52
+  IF ~~ THEN REPLY @43  GOTO 29
+  IF ~~ THEN REPLY #%csr115_s42325%  GOTO 28
+  IF ~~ THEN REPLY #%csr115_s42326%  GOTO 28
+END
+
+IF %csr115_weight_bdj108% ~~ THEN BEGIN %csr115_bdjaheir_108%
+  SAY @52
+  IF ~~ THEN REPLY @43  GOTO 29
+  IF ~~ THEN REPLY #%csr115_s42349%  EXTERN ~bdvoghil~ 14
+  IF ~~ THEN REPLY #%csr115_s42350%  GOTO 28
+END
+
+IF %csr115_weight_bdj109% ~~ THEN BEGIN %csr115_bdjaheir_109%
+  SAY @54
+  IF ~~ THEN GOTO 79
+END
+
+IF %csr115_weight_bdj77% ~~ THEN BEGIN 77
+  SAY #%csr115_s68385%
+  IF ~!Global("csr_jh_carry","GLOBAL",1)
+OR(2)
+  Global("csr_kh_carry","GLOBAL",1)
+  Global("csr_kh_fort","GLOBAL",1)
+~ THEN REPLY #%csr115_s68386%  GOTO %csr115_bdjaheir_109%
+  IF ~Global("csr_jh_carry","GLOBAL",1)
+~ THEN REPLY #%csr115_s68386%  GOTO 78
+  IF ~!Global("csr_jh_carry","GLOBAL",1)
+!Global("csr_kh_carry","GLOBAL",1)
+!Global("csr_kh_fort","GLOBAL",1)
+~ THEN REPLY #%csr115_s68386%  GOTO 78
+  IF ~~ THEN REPLY #%csr115_s68387%  GOTO 83
+  IF ~~ THEN REPLY #%csr115_s68388%  GOTO 84
 END
 
 END
@@ -1042,6 +1080,31 @@ END
 IF %csr115_weight_csr115_58% ~~ THEN BEGIN %csr115_khalij_274%
   SAY @46
   IF ~~ THEN EXTERN ~bdneera~ 64
+END
+
+IF %csr115_weight_khj275% ~~ THEN BEGIN %csr115_khalij_275%
+  SAY @53
+  IF ~~ THEN EXTERN ~bdjaheir~ %csr115_bdjaheir_107%
+END
+
+IF %csr115_weight_khj276% ~~ THEN BEGIN %csr115_khalij_276%
+  SAY @53
+  IF ~~ THEN EXTERN ~bdjaheir~ %csr115_bdjaheir_108%
+END
+
+IF %csr115_weight_khj277% ~~ THEN BEGIN %csr115_khalij_277%
+  SAY #%csr115_s43418%
+  IF ~~ THEN EXTERN ~bdwynan~ 4
+END
+
+IF %csr115_weight_khj278% ~~ THEN BEGIN %csr115_khalij_278%
+  SAY #%csr115_s43433%
+  IF ~~ THEN EXTERN ~bdwynan~ 7
+END
+
+IF %csr115_weight_khj279% ~~ THEN BEGIN %csr115_khalij_279%
+  SAY #%csr115_s43454%
+  IF ~~ THEN EXTERN ~bdbf2~ 3
 END
 
 END

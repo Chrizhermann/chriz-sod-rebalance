@@ -3,6 +3,7 @@ INCLUDE ~chriz-sod-remix/lib/comp220_lists.tpa~
 
 // The single lich completion award preserves the authored chapter ledger.
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+OUTER_SET csr220_xp_total = 22000 + csr_xp_chunk
 OUTER_SET csr_sod_tlk_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr_sod_tlk_shift = 200000 END
 MKDIR ~weidu_external/work/chriz-sod-remix/220~

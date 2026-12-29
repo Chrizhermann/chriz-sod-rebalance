@@ -35,6 +35,12 @@ def replay(actions, state):
         if match:
             state["globals"][match[1].upper()] = int(match[2])
             continue
+        match = re.fullmatch(r'ApplySpellRES\("csrxp910",Player(\d)\)', line, re.I)
+        if match:
+            state["xp"][int(match[1]) - 1] += 250000
+            continue
+        if re.fullmatch(r'DisplayStringNoName\(Player1,\d+\)', line, re.I):
+            continue
         match = re.fullmatch(r'AddXPObject\(Player(\d),(\d+)\)', line, re.I)
         if match:
             state["xp"][int(match[1]) - 1] += int(match[2])
@@ -69,7 +75,13 @@ class OptionalSkipContractTests(unittest.TestCase):
         cls.game = SyntheticDialogGame(_dialog_source())
         cls.addClassCleanup(cls.game.cleanup)
         ids = cls.game.root / "override/action.ids"
-        ids.write_text(ids.read_text() + "259 AddXPObject(O:Object*,I:XP*)\n36 Continue()\n", encoding="ascii")
+        ids.write_text(
+            ids.read_text()
+            + "36 Continue()\n160 ApplySpellRES(S:RES*,O:Target)\n"
+            + "259 AddXPObject(O:Object*,I:XP*)\n"
+            + "262 DisplayStringNoName(O:Object*,I:StrRef*)\n",
+            encoding="ascii",
+        )
         triggers = cls.game.root / "override/trigger.ids"
         triggers.write_text(triggers.read_text() + "0x407E AreaCheck(S:ResRef*)\n", encoding="ascii")
         (cls.game.root / "override/object.ids").write_text(
@@ -107,13 +119,16 @@ class OptionalSkipContractTests(unittest.TestCase):
         cls.xp_script = cls.game._find_output(out, "csrskxp.baf").read_text()
 
     def fresh(self):
-        return {"globals": {"CSR_SKIP_CHOICE": 0, "CSR_SKIP_ITEMS_READY": 0,
-                            "CSR_SKIP_XP": 0}, "area": "AR0602",
+        return {"globals": {"CSR_SKIP_CHOICE": 0, "CSR_SOD_SKIPPED": 0,
+                            "CSR_SOD_SKIP_XP_BOOST": 0,
+                            "CSR_SKIP_ITEMS_READY": 0, "CSR_SKIP_XP": 0},
+                "area": "AR0602",
                 "xp": [161000, 150000, 120000, 100000, 90000, 80000]}
 
     def choose(self, index, reply, state):
         transitions = self.verifier.dialog_transitions(self.states[index])
-        self.assertEqual(2, len(transitions))
+        expected_count = 3 if index == 0 else 2
+        self.assertEqual(expected_count, len(transitions))
         _, route = transitions[reply]
         action = re.search(r'DO\s+~(.*?)~', route, re.S | re.I)
         if action:
@@ -128,41 +143,60 @@ class OptionalSkipContractTests(unittest.TestCase):
         self.assertEqual(1, len(re.findall(r'RESPONSE\s+#100', action)))
         action = re.sub(r'RESPONSE\s+#100\s*', '', action)
         guards = re.findall(r'Global\("([^"]+)","GLOBAL",(\d+)\)', trigger, re.I)
-        self.assertEqual(4, len(guards), trigger)
+        self.assertEqual(5, len(guards), trigger)
         areas = re.findall(r'AreaCheck\("([^"]+)"\)', trigger, re.I)
         self.assertEqual(["AR0602"], areas)
         if state["area"] == areas[0] and all(state["globals"].get(name.upper(), 0) == int(value) for name, value in guards):
             replay(action, state)
 
-    def test_exact_prompt_and_two_independent_confirmation_states(self):
-        self.assertEqual({0, 1, 2}, set(self.states))
-        self.assertIn("Do you want to skip SoD? You will get 250000 experience on your main character if you skip.", self.dialog)
-        self.assertIn("Are you sure you want to skip SoD?", self.dialog)
-        self.assertIn("Are you sure you want to play SoD?", self.dialog)
-        self.assertRegex(self.dialog, r'(?is)IF\s+~\s*False\(\)\s*~\s+THEN BEGIN 1\b')
-        self.assertRegex(self.dialog, r'(?is)IF\s+~\s*False\(\)\s*~\s+THEN BEGIN 2\b')
+    def test_exact_prompt_and_three_independent_confirmation_states(self):
+        self.assertEqual({0, 1, 2, 3}, set(self.states))
+        self.assertIn("Baldur's Gate is complete.", self.dialog)
+        self.assertIn("Play Siege of Dragonspear.", self.dialog)
+        self.assertIn("keep current XP", self.dialog)
+        self.assertIn("+250,000 XP", self.dialog)
+        self.assertIn("Challenge Mode certification", self.dialog)
+        for idx in (1, 2, 3):
+            self.assertRegex(self.dialog, rf'(?is)IF\s+~\s*False\(\)\s*~\s+THEN BEGIN {idx}\b')
 
-    def test_both_confirmation_declines_loop_without_side_effects(self):
-        for reply, confirmation in ((0, 1), (1, 2)):
+    def test_all_confirmation_declines_loop_without_side_effects(self):
+        for reply, confirmation in ((0, 1), (1, 2), (2, 3)):
             state = self.fresh()
             original = json.dumps(state, sort_keys=True)
             self.assertEqual(confirmation, self.choose(0, reply, state))
             self.assertEqual(0, self.choose(confirmation, 1, state))
             self.assertEqual(original, json.dumps(state, sort_keys=True))
 
-    def test_confirm_play_sod_never_awards_xp_even_after_reload(self):
+    def test_confirm_play_sod_sets_flags_and_never_awards_xp(self):
         state = self.fresh()
-        self.choose(2, 0, state)
+        self.choose(1, 0, state)
         self.assertEqual(2, state["globals"]["CSR_SKIP_CHOICE"])
+        self.assertEqual(0, state["globals"]["CSR_SOD_SKIPPED"])
+        self.assertEqual(0, state["globals"]["CSR_SOD_SKIP_XP_BOOST"])
         state["globals"]["CSR_SKIP_ITEMS_READY"] = 1
         state = json.loads(json.dumps(state))
         for _ in range(10):
             self.tick(state)
         self.assertEqual(self.fresh()["xp"], state["xp"])
 
-    def test_skip_awards_only_after_item_preflight_and_only_once(self):
+    def test_confirm_skip_keep_xp_sets_skipped_flag_without_xp_boost(self):
         state = self.fresh()
-        self.choose(1, 0, state)
+        self.choose(2, 0, state)
+        self.assertEqual(3, state["globals"]["CSR_SKIP_CHOICE"])
+        self.assertEqual(1, state["globals"]["CSR_SOD_SKIPPED"])
+        self.assertEqual(0, state["globals"]["CSR_SOD_SKIP_XP_BOOST"])
+        state["globals"]["CSR_SKIP_ITEMS_READY"] = 1
+        for _ in range(5):
+            self.tick(state)
+        self.assertEqual(self.fresh()["xp"], state["xp"])
+        self.assertEqual(0, state["globals"]["CSR_SKIP_XP"])
+
+    def test_skip_boost_awards_only_after_item_preflight_and_only_once(self):
+        state = self.fresh()
+        self.choose(3, 0, state)
+        self.assertEqual(1, state["globals"]["CSR_SKIP_CHOICE"])
+        self.assertEqual(1, state["globals"]["CSR_SOD_SKIPPED"])
+        self.assertEqual(1, state["globals"]["CSR_SOD_SKIP_XP_BOOST"])
         self.tick(state)
         self.assertEqual(self.fresh()["xp"], state["xp"])
         state["globals"]["CSR_SKIP_ITEMS_READY"] = 1
@@ -172,25 +206,42 @@ class OptionalSkipContractTests(unittest.TestCase):
         self.assertEqual([411000, 150000, 120000, 100000, 90000, 80000], state["xp"])
         self.assertEqual(1, state["globals"]["CSR_SKIP_XP"])
 
-    def test_guard_precedes_the_only_additive_protagonist_award(self):
-        self.assertEqual(1, self.xp_script.lower().count("addxpobject("))
-        self.assertLess(self.xp_script.index('SetGlobal("CSR_SKIP_XP"'), self.xp_script.index("AddXPObject"))
-        self.assertNotRegex(self.xp_script + self.dialog, r'(?i)AddexperienceParty|SetXP|GiveGold|GiveItemCreate')
+    def test_guard_precedes_the_only_silent_protagonist_award(self):
+        self.assertEqual(1, self.xp_script.lower().count('applyspellres("csrxp910",player1)'))
+        self.assertEqual(1, self.xp_script.lower().count('displaystringnoname(player1,'))
+        self.assertLess(self.xp_script.index('SetGlobal("CSR_SKIP_XP"'), self.xp_script.index('ApplySpellRES'))
+        self.assertNotRegex(self.xp_script + self.dialog, r'(?i)AddXPObject|AddexperienceParty|SetXP|GiveGold|GiveItemCreate')
 
     def test_no_xp_award_before_bg2_arrival(self):
         state = self.fresh()
-        self.choose(1, 0, state)
+        self.choose(3, 0, state)
         state["globals"]["CSR_SKIP_ITEMS_READY"] = 1
-        for area in ("BD0103", "CSRS010", "BD6100"):
+        for area in ("BG0125", "BD0103", "BD6100"):
             state["area"] = area
             self.tick(state)
         self.assertEqual(self.fresh()["xp"], state["xp"])
 
     def test_failed_transfer_cannot_award_even_if_other_flags_are_set(self):
         state = self.fresh()
-        state["globals"].update(CSR_SKIP_CHOICE=1, CSR_SKIP_ITEMS_READY=1, CSR_SKIP_FAILED=1)
+        state["globals"].update(CSR_SKIP_CHOICE=1, CSR_SOD_SKIP_XP_BOOST=1,
+                                CSR_SKIP_ITEMS_READY=1, CSR_SKIP_FAILED=1)
         self.tick(state)
         self.assertEqual(self.fresh()["xp"], state["xp"])
+
+    def test_eeex_modal_menu_and_lua_match_global_contract(self):
+        menu = (ROOT / "chriz-sod-remix/menu/csrskip.menu").read_text(encoding="utf-8")
+        lua = (ROOT / "chriz-sod-remix/lua/m_csrskp.lua").read_text(encoding="utf-8")
+        self.assertIn("name 'CSR_SKIP_MENU'", menu)
+        self.assertIn("modal", menu)
+        self.assertIn("ignoreEsc", menu)
+        for action in ("CSRSkip.Select(2)", "CSRSkip.Select(3)", "CSRSkip.Select(1)",
+                       "CSRSkip.Confirm()", "CSRSkip.Back()"):
+            self.assertIn(action, menu)
+        for token in ("CSR_SOD_SKIPPED", "CSR_SOD_SKIP_XP_BOOST", "CSR_SKIP_CHOICE",
+                      "CSR_SKIP_UI_OPEN", "EEex_Menu_LoadFile"):
+            self.assertIn(token, lua)
+        code_only = "\n".join(line for line in lua.splitlines() if not line.lstrip().startswith("--"))
+        self.assertNotIn("Infinity_FetchString", code_only)
 
 
 @unittest.skipUnless(WEIDU.is_file(), f"WeiDU unavailable: {WEIDU}")

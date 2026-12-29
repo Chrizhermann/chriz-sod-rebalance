@@ -1,0 +1,203 @@
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+  Global("CSR110_C1_KHALID","BD1000",0)
+  Global("CSR_SOD_MET_KHALID","GLOBAL",1)
+  !Dead("khalid")
+  !StateCheck("khalid",STATE_REALLY_DEAD)
+  !InPartyAllowDead("khalid")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_KHALID","BD1000",1)
+    MoveGlobal("bd1000","khalid",[630.3450])
+    ActionOverride("khalid",Face(S))
+    ApplySpellRES("bdrejuve","khalid")
+    ChangeEnemyAlly("khalid",NEUTRAL)
+    ChangeSpecifics("khalid",ALLIES)
+    ActionOverride("khalid",SetGlobal("bd_joined","locals",0))
+    ActionOverride("khalid",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("khalid",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("khalid",ChangeAIScript("bdkhalid",OVERRIDE))
+    ActionOverride("khalid",ChangeAIScript("bdasc3",CLASS))
+    ActionOverride("khalid",ChangeAIScript("bdshout",RACE))
+    ActionOverride("khalid",ChangeAIScript("bdfigh01",GENERAL))
+    ActionOverride("khalid",ChangeAIScript("",DEFAULT))
+    ActionOverride("khalid",SetDialogue("bdkhalid"))
+    Continue()
+END
+
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+  Global("CSR110_C1_JAHEIRA","BD1000",0)
+  Global("CSR_SOD_MET_JAHEIRA","GLOBAL",1)
+  !Dead("jaheira")
+  !StateCheck("jaheira",STATE_REALLY_DEAD)
+  !InPartyAllowDead("jaheira")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_JAHEIRA","BD1000",1)
+    MoveGlobal("bd1000","jaheira",[690.3450])
+    ActionOverride("jaheira",Face(S))
+    ApplySpellRES("bdrejuve","jaheira")
+    ChangeEnemyAlly("jaheira",NEUTRAL)
+    ChangeSpecifics("jaheira",ALLIES)
+    ActionOverride("jaheira",SetGlobal("bd_joined","locals",0))
+    ActionOverride("jaheira",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("jaheira",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("jaheira",ChangeAIScript("bdjaheir",OVERRIDE))
+    ActionOverride("jaheira",ChangeAIScript("bdasc3",CLASS))
+    ActionOverride("jaheira",ChangeAIScript("bdshout",RACE))
+    ActionOverride("jaheira",ChangeAIScript("bddrui01",GENERAL))
+    ActionOverride("jaheira",ChangeAIScript("",DEFAULT))
+    ActionOverride("jaheira",SetDialogue("bdjaheir"))
+    Continue()
+END
+
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+  Global("CSR110_C1_DORN","BD1000",0)
+  Global("CSR_SOD_MET_DORN","GLOBAL",1)
+  !Dead("dorn")
+  !StateCheck("dorn",STATE_REALLY_DEAD)
+  !InPartyAllowDead("dorn")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_DORN","BD1000",1)
+    MoveGlobal("bd1000","dorn",[210.3600])
+    ActionOverride("dorn",Face(SE))
+    ApplySpellRES("bdrejuve","dorn")
+    ChangeEnemyAlly("dorn",NEUTRAL)
+    ChangeSpecifics("dorn",ALLIES)
+    ActionOverride("dorn",SetGlobal("bd_joined","locals",0))
+    ActionOverride("dorn",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("dorn",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("dorn",ChangeAIScript("bddorn",OVERRIDE))
+    ActionOverride("dorn",ChangeAIScript("bdasc3",CLASS))
+    ActionOverride("dorn",ChangeAIScript("bdshout",RACE))
+    ActionOverride("dorn",ChangeAIScript("bdpal01",GENERAL))
+    ActionOverride("dorn",ChangeAIScript("",DEFAULT))
+    ActionOverride("dorn",SetDialogue("bddorn"))
+    Continue()
+END
+
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+  Global("CSR110_C1_NEERA","BD1000",0)
+  Global("CSR_SOD_MET_NEERA","GLOBAL",1)
+  !Dead("neera")
+  !StateCheck("neera",STATE_REALLY_DEAD)
+  !InPartyAllowDead("neera")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_NEERA","BD1000",1)
+    MoveGlobal("bd1000","neera",[775.3685])
+    ActionOverride("neera",Face(SW))
+    ApplySpellRES("bdrejuve","neera")
+    ChangeEnemyAlly("neera",NEUTRAL)
+    ChangeSpecifics("neera",ALLIES)
+    ActionOverride("neera",SetGlobal("bd_joined","locals",0))
+    ActionOverride("neera",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("neera",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("neera",ChangeAIScript("bdneera",OVERRIDE))
+    ActionOverride("neera",ChangeAIScript("bdasc3",CLASS))
+    ActionOverride("neera",ChangeAIScript("bdshout",RACE))
+    ActionOverride("neera",ChangeAIScript("bdmage01",GENERAL))
+    ActionOverride("neera",ChangeAIScript("",DEFAULT))
+    ActionOverride("neera",SetDialogue("bdneera"))
+    Continue()
+END
+
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+  Global("CSR110_C1_EDWIN","BD1000",0)
+  Global("CSR_SOD_MET_EDWIN","GLOBAL",1)
+  !Dead("edwin")
+  !StateCheck("edwin",STATE_REALLY_DEAD)
+  !InPartyAllowDead("edwin")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_EDWIN","BD1000",1)
+    MoveGlobal("bd1000","edwin",[230.3460])
+    ActionOverride("edwin",Face(S))
+    ApplySpellRES("bdrejuve","edwin")
+    ChangeEnemyAlly("edwin",NEUTRAL)
+    ChangeSpecifics("edwin",ALLIES)
+    ActionOverride("edwin",SetGlobal("bd_joined","locals",0))
+    ActionOverride("edwin",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("edwin",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("edwin",ChangeAIScript("bdedwin",OVERRIDE))
+    ActionOverride("edwin",ChangeAIScript("bdasc3",CLASS))
+    ActionOverride("edwin",ChangeAIScript("BDSHOUT",RACE))
+    ActionOverride("edwin",ChangeAIScript("BDMAGE01",GENERAL))
+    ActionOverride("edwin",ChangeAIScript("",DEFAULT))
+    ActionOverride("edwin",SetDialogue("bdedwin"))
+    Continue()
+END
+
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+  Global("CSR110_C1_BAELOTH","BD1000",0)
+  Global("CSR_SOD_MET_BAELOTH","GLOBAL",1)
+  !Dead("baeloth")
+  !StateCheck("baeloth",STATE_REALLY_DEAD)
+  !InPartyAllowDead("baeloth")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_BAELOTH","BD1000",1)
+    MoveGlobal("bd1000","baeloth",[135.3575])
+    ActionOverride("baeloth",Face(NE))
+    ApplySpellRES("bdrejuve","baeloth")
+    ChangeEnemyAlly("baeloth",NEUTRAL)
+    ChangeSpecifics("baeloth",ALLIES)
+    ActionOverride("baeloth",SetGlobal("bd_joined","locals",0))
+    ActionOverride("baeloth",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("baeloth",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("baeloth",ChangeAIScript("bdbaelot",OVERRIDE))
+    ActionOverride("baeloth",ChangeAIScript("bdasc3",CLASS))
+    ActionOverride("baeloth",ChangeAIScript("BDSHOUT",RACE))
+    ActionOverride("baeloth",ChangeAIScript("BDMAGE01",GENERAL))
+    ActionOverride("baeloth",ChangeAIScript("",DEFAULT))
+    ActionOverride("baeloth",SetDialogue("bdbaelot"))
+    Continue()
+END
+
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+  Global("CSR110_C1_RASAAD","BD1000",0)
+  Global("CSR_SOD_MET_RASAAD","GLOBAL",1)
+  !Dead("rasaad")
+  !StateCheck("rasaad",STATE_REALLY_DEAD)
+  !InPartyAllowDead("rasaad")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_RASAAD","BD1000",1)
+    MoveGlobal("bd1000","rasaad",[595.3780])
+    ActionOverride("rasaad",Face(NE))
+    ApplySpellRES("bdrejuve","rasaad")
+    ChangeEnemyAlly("rasaad",NEUTRAL)
+    ChangeSpecifics("rasaad",ALLIES)
+    ActionOverride("rasaad",SetGlobal("bd_joined","locals",0))
+    ActionOverride("rasaad",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("rasaad",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("rasaad",ChangeAIScript("bdrasaad",OVERRIDE))
+    ActionOverride("rasaad",ChangeAIScript("bdasc3",CLASS))
+    ActionOverride("rasaad",ChangeAIScript("BDSHOUT",RACE))
+    ActionOverride("rasaad",ChangeAIScript("BDMONK01",GENERAL))
+    ActionOverride("rasaad",ChangeAIScript("",DEFAULT))
+    ActionOverride("rasaad",SetDialogue("bdrasaad"))
+    Continue()
+END
+
+IF
+  Global("CSR110_C1_DONE","BD1000",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR110_C1_DONE","BD1000",1)
+    SetGlobal("CSR110_C1_KHALID","BD1000",1)
+    SetGlobal("CSR110_C1_JAHEIRA","BD1000",1)
+    SetGlobal("CSR110_C1_DORN","BD1000",1)
+    SetGlobal("CSR110_C1_NEERA","BD1000",1)
+    SetGlobal("CSR110_C1_EDWIN","BD1000",1)
+    SetGlobal("CSR110_C1_BAELOTH","BD1000",1)
+    SetGlobal("CSR110_C1_RASAAD","BD1000",1)
+    Continue()
+END

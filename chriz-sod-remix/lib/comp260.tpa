@@ -3,6 +3,9 @@
 INCLUDE ~chriz-sod-remix/lib/comp260_lists.tpa~
 
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
+INCLUDE ~chriz-sod-remix/lib/xp_silent.tpa~
+LAF csr_create_silent_xp_spell INT_VAR xp = 20000 STR_VAR resref = ~csrxp260~ END
+OUTER_SET csr260_xp_msg = RESOLVE_STR_REF(~Each party member gains 20000 experience.~)
 OUTER_SET csr_sod_tlk_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr_sod_tlk_shift = 200000 END
 OUTER_SET csr260_str256373 = csr_sod_tlk_shift + 56373

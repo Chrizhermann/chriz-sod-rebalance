@@ -1,6 +1,8 @@
 IF
   Global("BD_MINSC","BD0108",0)
-  InPartyAllowDead("minsc")
+  OR(2)
+    InPartyAllowDead("minsc")
+    Global("CSR_SOD_MET_MINSC","GLOBAL",1)
 THEN
   RESPONSE #100
     SetGlobal("BD_MINSC","BD0108",1)
@@ -8,10 +10,106 @@ THEN
 END
 
 IF
-  Global("BD_DYNAHEIR","BD0108",0)
-  InPartyAllowDead("dynaheir")
+  Global("BD_MINSC","BD0108",0)
+  Global("Chapter","GLOBAL",7)
+  !StateCheck("Minsc",STATE_REALLY_DEAD)
+  !StateCheck("Dynaheir",STATE_REALLY_DEAD)
+  BeenInParty("minsc")
+  !InPartyAllowDead("minsc")
+  !Global("CSR_SOD_MET_MINSC","GLOBAL",1)
 THEN
   RESPONSE #100
+    MoveGlobal("BD0108","minsc",[403.571])
+    ApplySpellRES("bdresurr","minsc")
+    SmallWait(1)
+    ActionOverride("minsc",Face(SE))
+    ApplySpellRES("bdrejuve","minsc")
+    ApplySpellRES("bdbump1","MINSC")
+    ChangeEnemyAlly("minsc",NEUTRAL)
+    ChangeSpecifics("minsc",ALLIES)
+    ActionOverride("minsc",SetGlobal("bd_joined","locals",0))
+    ActionOverride("minsc",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("minsc",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("minsc",ChangeAIScript("bdminsc",OVERRIDE))
+    ActionOverride("minsc",ChangeAIScript("DEFAULT",CLASS))
+    ActionOverride("minsc",ChangeAIScript("",RACE))
+    ActionOverride("minsc",ChangeAIScript("",GENERAL))
+    ActionOverride("minsc",ChangeAIScript("",DEFAULT))
+    ActionOverride("minsc",SetDialogue("bdminsc"))
+    SetGlobal("BD_MINSC","BD0108",1)
+    Continue()
+END
+
+IF
+  Global("BD_MINSC","BD0108",0)
+  Global("Chapter","GLOBAL",7)
+  !StateCheck("Minsc",STATE_REALLY_DEAD)
+  !StateCheck("Dynaheir",STATE_REALLY_DEAD)
+  !BeenInParty("minsc")
+  !InPartyAllowDead("minsc")
+  !Global("CSR_SOD_MET_MINSC","GLOBAL",1)
+THEN
+  RESPONSE #100
+    CreateCreature("%csr110_minsc7%",[403.571],SE)
+    ActionOverride("minsc",MakeGlobalOverride())
+    ApplySpellRES("bdbump1","MINSC")
+    SetGlobal("BD_MINSC","BD0108",1)
+    Continue()
+END
+
+IF
+  Global("BD_DYNAHEIR","BD0108",0)
+  OR(2)
+    InPartyAllowDead("dynaheir")
+    Global("CSR_SOD_MET_DYNAHEIR","GLOBAL",1)
+THEN
+  RESPONSE #100
+    SetGlobal("BD_DYNAHEIR","BD0108",1)
+    Continue()
+END
+
+IF
+  Global("BD_DYNAHEIR","BD0108",0)
+  Global("Chapter","GLOBAL",7)
+  !StateCheck("Minsc",STATE_REALLY_DEAD)
+  !StateCheck("Dynaheir",STATE_REALLY_DEAD)
+  BeenInParty("dynaheir")
+  !InPartyAllowDead("dynaheir")
+  !Global("CSR_SOD_MET_DYNAHEIR","GLOBAL",1)
+THEN
+  RESPONSE #100
+    MoveGlobal("BD0108","dynaheir",[244.463])
+    ApplySpellRES("bdresurr","dynaheir")
+    SmallWait(1)
+    ActionOverride("dynaheir",Face(SE))
+    ApplySpellRES("bdrejuve","dynaheir")
+    ChangeEnemyAlly("dynaheir",NEUTRAL)
+    ChangeSpecifics("dynaheir",ALLIES)
+    ActionOverride("dynaheir",SetGlobal("bd_joined","locals",0))
+    ActionOverride("dynaheir",SetGlobal("bd_retreat","locals",0))
+    ActionOverride("dynaheir",SaveObjectLocation("LOCALS","bd_default_loc",Myself))
+    ActionOverride("dynaheir",ChangeAIScript("bddynahe",OVERRIDE))
+    ActionOverride("dynaheir",ChangeAIScript("DEFAULT",CLASS))
+    ActionOverride("dynaheir",ChangeAIScript("",RACE))
+    ActionOverride("dynaheir",ChangeAIScript("",GENERAL))
+    ActionOverride("dynaheir",ChangeAIScript("",DEFAULT))
+    ActionOverride("dynaheir",SetDialogue("bddynahe"))
+    SetGlobal("BD_DYNAHEIR","BD0108",1)
+    Continue()
+END
+
+IF
+  Global("BD_DYNAHEIR","BD0108",0)
+  Global("Chapter","GLOBAL",7)
+  !StateCheck("Minsc",STATE_REALLY_DEAD)
+  !StateCheck("Dynaheir",STATE_REALLY_DEAD)
+  !BeenInParty("dynaheir")
+  !InPartyAllowDead("dynaheir")
+  !Global("CSR_SOD_MET_DYNAHEIR","GLOBAL",1)
+THEN
+  RESPONSE #100
+    CreateCreature("dynahe7",[244.463],SE)
+    ActionOverride("dynaheir",MakeGlobalOverride())
     SetGlobal("BD_DYNAHEIR","BD0108",1)
     Continue()
 END

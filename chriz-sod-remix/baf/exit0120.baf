@@ -1,19 +1,36 @@
-// chriz-sod-remix component 140 — the deterministic dungeon exit.
-// ONE-SHOT and minimal, mirroring how vanilla itself launches this cutscene
-// (BDIMOEN farewell action list = a bare StartCutSceneEx("bdcut00z",FALSE)).
-// The earlier launcher-recipe version (ClearAllActions + StartCutSceneMode +
-// StartCutSceneEx, un-flagged) re-fired on every BD0120 pass during
-// bdcut00z's internal waits: each re-fire killed the running cutscene's
-// action queue and stacked another StartCutSceneMode — un-endable by the
-// single EndCutSceneMode at the palace (playtest soft-lock #2).
-// bdcut00z itself owns the gold impound, BD_SAFEHOUSE_DONE and the party
-// move to BD0103 — never reimplemented here.
+// chriz-sod-remix component 140 — fallback exit if an older save lands in BD0120.
+// New games and BG1 imports land directly in BD0103 via SODSTRTA/SODSTPOS; this
+// block only serves saves already parked in BD0120 and avoids bdcut00z's extra
+// waits and triple bdrejuve audio spam.
 IF
   Global("bd_plot","global",50)
   Global("CSR_EXIT0120","GLOBAL",0)
+  Global("SOD_fromimport","global",0)
+  Global("CSR_EXIT0120_ARM","BD0120",0)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR_EXIT0120_ARM","BD0120",1)
+END
+
+IF
+  Global("bd_plot","global",50)
+  Global("CSR_EXIT0120","GLOBAL",0)
+  OR(2)
+    Global("SOD_fromimport","global",1)
+    Global("CSR_EXIT0120_ARM","BD0120",1)
 THEN
   RESPONSE #100
     SetGlobal("CSR_EXIT0120","GLOBAL",1)
     FadeToColor([1.0],0)
-    StartCutSceneEx("bdcut00z",FALSE)
+    TakeObjectGoldGlobal("BD_TAKEN_GOLD","GLOBAL",Player1)
+    SetGlobal("BD_EXTRA_GOLD","GLOBAL",17)
+    SetGlobal("BD_SAFEHOUSE_DONE","GLOBAL",1)
+    ActionOverride(Player2,LeaveAreaLUA("bd0103","",[131.485],E))
+    ActionOverride(Player3,LeaveAreaLUA("bd0103","",[152.510],NE))
+    ActionOverride(Player4,LeaveAreaLUA("bd0103","",[179.544],NE))
+    ActionOverride(Player5,LeaveAreaLUA("bd0103","",[202.567],NE))
+    ActionOverride(Player6,LeaveAreaLUA("bd0103","",[239.581],N))
+    ActionOverride(Player1,LeaveAreaLUAPanic("bd0103","",[215.396],SE))
+    ActionOverride(Player1,LeaveAreaLUA("bd0103","",[215.396],SE))
+    MultiPlayerSync()
 END

@@ -486,6 +486,24 @@ are separated below; the encounters have not been implemented.
   deferred work; its exact treatment is still open. Preserve the unfinished
   native result rather than recording a pass or requiring another fight now.
 
+- **2026-12-09 Shadow Aspect roadmap decision (native spell stack):** with the
+  collection moving onto `chriz-bg-magic`, re-orient component `266` away from the
+  interim 1x Spell Revisions cap instead of trivializing the fight:
+  1. Cap Insane Mislead (`BDASHIRU.BCS`, `Difficulty(HARDEST)`) at **5 uses** and
+     start a **2–3 round (12–18 s) cooldown only when he becomes visible**
+     (`!StateCheck(Myself,STATE_INVISIBLE)`), guaranteeing a real attack window on
+     his 96 HP after every reveal (*Oracle*, *Remove Magic*, *True Seeing*,
+     *Detect Illusion*, or destroying the clone).
+  2. Gate Mislead on enemy sighting (`See(NearestEnemyOf(Myself))`) rather than
+     firing on `BD7230` load behind a closed door, giving players a natural visual
+     smoke-and-decoy cue when combat starts.
+  3. Remove the enemy-only SoD *Darkness, 15' Radius* cloud (`SPWI228`, no-save
+     1-round blindness that lingers after stepping out), while keeping his regular
+     single-target *Blindness* (with save).
+  4. Defer a fuller creative/narrative encounter rework (giving the silent
+     side-room boss real identity and presentation) to the longer-term post-1.0
+     roadmap.
+
 - **DECIDED task:** double-check whether unnecessary map filler and trash mobs were
   removed across SoD. Reconcile shipped cut lists, chapter decisions, research datasets,
   and effective dev-copy resources, including **scripted spawns, respawns/re-arm loops,

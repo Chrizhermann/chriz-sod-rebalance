@@ -50,9 +50,12 @@ class LiiaReportTests(unittest.TestCase):
 
     def assert_report(self, game):
         self.success(game, game.install(177))
+        self.assertIn("csrxp175.spl", game.resources())
         source = game.decompile("bdliia")
-        self.assertEqual(re.findall(r'AddXPObject\(Player([1-6]),(\d+)\)', source),
-                         [(str(i), "22000") for i in range(1, 7)])
+        self.assertEqual(re.findall(r'ApplySpellRES\("csrxp175",Player([1-6])\)', source, re.I),
+                         [str(i) for i in range(1, 7)])
+        self.assertEqual(source.count("DisplayStringNoName(Player1,"), 1)
+        self.assertNotIn("AddXPObject(", source)
         self.assertIn('GlobalLT("CSR_KORL_RET","GLOBAL",2)', source)
         self.assertIn('SetGlobal("CSR177_REPORT","GLOBAL",1)', source)
 
@@ -85,11 +88,13 @@ class LiiaReportTests(unittest.TestCase):
         self.assert_report(game)
         first = (game.root/'override/bdliia.dlg').read_bytes()
         setup = game.root/'second-report.tp2'
-        setup.write_text('BACKUP ~second-report-backup~ AUTHOR ~test~ BEGIN ~second report~\n'
+        setup.write_text('BACKUP ~second-report-backup~ AUTHOR ~test~\n'
+                         'LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~\n'
+                         'BEGIN ~second report~\n'
                          'INCLUDE ~chriz-sod-remix/lib/comp177.tpa~\n')
         self.success(game, game._run(setup))
         self.assertEqual((game.root/'override/bdliia.dlg').read_bytes(), first)
-        self.assertEqual(game.decompile('bdliia').count('AddXPObject(Player1,22000)'), 1)
+        self.assertEqual(game.decompile('bdliia').count('ApplySpellRES("csrxp175",Player1)'), 1)
 
     def test_second_install_has_same_dialogue(self):
         game = self.game()
