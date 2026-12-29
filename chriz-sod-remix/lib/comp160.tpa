@@ -31,7 +31,7 @@
 //           ActionOverride("IMOEN2",DestroySelf()) left in
 //           bd0103.bcs are gated bd_imoen_bed=0 / BD_MDD007=0).
 
-LOAD_TRA ~chriz-sod-remix/languages/english/comp160.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/comp160.tra~
 
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
 INCLUDE ~chriz-sod-remix/lib/overwrite_2da.tpa~

@@ -20,7 +20,7 @@ ACTION_FOR_EACH area IN ~BDBALDUR~ ~BD0010~ ~BD0101~ ~BD0110~ ~BD0109~ ~BD0020~ 
 END
 INCLUDE ~%csr_root%/lib/overwrite_2da.tpa~
 LAF csr_ensure_bddialog END
-LOAD_TRA ~%csr_root%/languages/english/comp198.tra~
+LOAD_TRA ~%csr_root%/languages/%LANGUAGE%/comp198.tra~
 MKDIR ~weidu_external/work/chriz-sod-remix/198~
 
 INCLUDE ~%csr_root%/lib/comp198_skie.tpa~
@@ -363,6 +363,6 @@ OpenDoor("DOOR03")
     COPY ~%csr_root%/dlg/csr198np.d~ ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.d~
       EVALUATE_BUFFER
     COMPILE ~weidu_external/work/chriz-sod-remix/198/%csr198_code%.d~
-      USING ~%csr_root%/languages/english/comp198.tra~
+      USING ~%csr_root%/languages/%LANGUAGE%/comp198.tra~
   END
 END

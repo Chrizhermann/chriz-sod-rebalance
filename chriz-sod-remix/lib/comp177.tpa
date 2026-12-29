@@ -24,12 +24,12 @@ END
 
 // Liia's Korlasz report remains available after the celebration evening.
 // Append after 175/180 (and 176 if present); no actor or plot state is reset.
-LOAD_TRA ~chriz-sod-remix/languages/english/comp177.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/comp177.tra~
 
 // The reward writer owns the complete return route. It also recreates missing
 // return states in the private celebration dialogue.
 INCLUDE ~chriz-sod-remix/lib/comp176.tpa~
-LOAD_TRA ~chriz-sod-remix/languages/english/comp177.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/comp177.tra~
 
 // Create missing native entry states with the same greeting and departure text.
 // Existing entry states keep their other quest replies and interjections.
@@ -169,7 +169,7 @@ END
   END
 
 COMPILE EVALUATE_BUFFER ~chriz-sod-remix/dlg/csr177.d~
-  USING ~chriz-sod-remix/languages/english/comp177.tra~
+  USING ~chriz-sod-remix/languages/%LANGUAGE%/comp177.tra~
 ACTION_FOR_EACH script IN ~bd0116~ ~bd0102~ BEGIN
   LAF csr_ensure_script STR_VAR script END
   COPY_EXISTING ~%script%.bcs~ ~override~

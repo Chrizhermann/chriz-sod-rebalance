@@ -296,7 +296,7 @@ END
 
 COMPILE ~chriz-sod-remix/dlg/csrskip.d~
 COMPILE ~.../csrsodgo.baf~
-COMPILE EVALUATE_BUFFER ~.../csrskask.baf~ USING ~chriz-sod-remix/languages/english/csrskip.tra~
+COMPILE EVALUATE_BUFFER ~.../csrskask.baf~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csrskip.tra~
 COMPILE ~.../csrskhnd.baf~
 
 ACTION_FOR_EACH script IN bd6100 baldur BEGIN
@@ -309,8 +309,8 @@ ACTION_FOR_EACH script IN bd6100 baldur BEGIN
   BUT_ONLY
 END
 
-EXTEND_TOP ~BD6100.bcs~ ~.../csr910-handoff.baf~ USING ~chriz-sod-remix/languages/english/csrskip.tra~
-EXTEND_TOP ~BALDUR.bcs~ ~.../csr910-xp.baf~ USING ~chriz-sod-remix/languages/english/csrskip.tra~
+EXTEND_TOP ~BD6100.bcs~ ~.../csr910-handoff.baf~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csrskip.tra~
+EXTEND_TOP ~BALDUR.bcs~ ~.../csr910-xp.baf~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csrskip.tra~
 
 ACTION_IF csr910_has_eeex BEGIN
   PRINT ~Optional SoD skip: prompts after BG1 ENDMOVIE via standalone EEex modal (CSR_SKIP_MENU) with automatic csrskip.dlg fallback.~

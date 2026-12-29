@@ -1,7 +1,7 @@
 // Component 150 owns the palace-night, arrival and council blocks and the
 // selected council dialogue fields. Missing graph records are supplied.
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
-LOAD_TRA ~chriz-sod-remix/languages/english/comp150.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/comp150.tra~
 OUTER_SET csr150_tlk_shift = 0
 ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr150_tlk_shift = 200000 END
 OUTER_SET csr150_treasury_journal = 67494 + csr150_tlk_shift

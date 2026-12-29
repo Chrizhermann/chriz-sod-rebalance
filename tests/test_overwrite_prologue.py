@@ -27,7 +27,10 @@ class AuthoredPrologueTests(InstallerFixture):
     def apply(self,component,body=None,second=False):
         name='second' if second else 'apply'
         if body is None: body=f'INCLUDE ~chriz-sod-remix/lib/comp{component}.tpa~'
-        (self.game/(name+'.tp2')).write_text(f'BACKUP ~{name}-backup~ AUTHOR ~fixture~ BEGIN ~component {component}~\n'+body,encoding='utf-8')
+        (self.game/(name+'.tp2')).write_text(
+            f'BACKUP ~{name}-backup~ AUTHOR ~fixture~\n'
+            'LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~\n'
+            f'BEGIN ~component {component}~\n'+body,encoding='utf-8')
         self.assert_success(self.run_weidu(name+'.tp2','--force-install-list','0'))
 
     def test_100_native_chances_and_changed_fields_have_identical_owned_output(self):

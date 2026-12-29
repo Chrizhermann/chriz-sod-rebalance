@@ -55,7 +55,7 @@ class PoolTests(InstallerFixture):
         (self.game/'fixture/bdodscry.baf').write_text(FOREIGN+PUZZLE+LEGACY)
         (self.game/'seed.tp2').write_text('BACKUP ~seed-backup~ AUTHOR ~test~ BEGIN ~seed~ COMPILE ~fixture/bdodscry.baf~')
         self.assert_success(self.run_weidu('seed.tp2','--force-install-list','0'))
-        (self.game/'pool.tp2').write_text('BACKUP ~pool-backup~ AUTHOR ~test~ BEGIN ~pool~ INCLUDE ~chriz-sod-remix/lib/bdscry_compat.tpa~ INCLUDE ~chriz-sod-remix/lib/comp225.tpa~')
+        (self.game/'pool.tp2').write_text('BACKUP ~pool-backup~ AUTHOR ~test~ LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~ BEGIN ~pool~ INCLUDE ~chriz-sod-remix/lib/bdscry_compat.tpa~ INCLUDE ~chriz-sod-remix/lib/comp225.tpa~')
 
     def apply(self):
         self.assert_success(self.run_weidu('pool.tp2','--force-install-list','0'))

@@ -503,10 +503,12 @@ class KhalidContinuityInstallerTests(unittest.TestCase):
             for i in range(start, count): struct.pack_into("<I", data, off + i * 16, 0)
             path.write_bytes(data)
         (game.root / "repeat115.tp2").write_text(
-            "BACKUP ~repeat-backup~\nAUTHOR ~fixture~\nBEGIN ~repeat~\n"
+            "BACKUP ~repeat-backup~\nAUTHOR ~fixture~\n"
+            "LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~\n"
+            "BEGIN ~repeat~\n"
             "INCLUDE ~chriz-sod-remix/lib/comp115.tpa~\n", encoding="ascii")
         result = subprocess.run([str(WEIDU), "repeat115.tp2", "--force-install-list", "0",
-            "--noautoupdate", "--no-exit-pause", "--use-lang", "en_us"],
+            "--language", "0", "--noautoupdate", "--no-exit-pause", "--use-lang", "en_us"],
             cwd=game.root, capture_output=True, text=True, errors="replace", timeout=60)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertNotIn("WARNING:", result.stdout + result.stderr)

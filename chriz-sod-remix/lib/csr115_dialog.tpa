@@ -38,7 +38,7 @@ BEGIN
 END
 
 DEFINE_ACTION_FUNCTION csr115_dialog_apply BEGIN
-  LOAD_TRA ~%csr_root%/languages/english/csr115.tra~
+  LOAD_TRA ~%csr_root%/languages/%LANGUAGE%/csr115.tra~
   OUTER_SET csr115_ch11 = 7
   ACTION_IF GAME_IS ~eet~ BEGIN OUTER_SET csr115_ch11 = 11 END
   OUTER_SET csr115_have_party_link = 0

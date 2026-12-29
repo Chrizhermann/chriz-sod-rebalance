@@ -9,4 +9,4 @@ COPY_EXISTING ~CSRETBGT.bcs~ ~override~
     LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR_ENDING_FAILED"~ replacement = ~~ END
   END
 BUT_ONLY
-EXTEND_TOP ~CSRETBGT.bcs~ ~chriz-sod-remix/baf/csr290guard.baf~ USING ~chriz-sod-remix/languages/english/csr290guard.tra~
+EXTEND_TOP ~CSRETBGT.bcs~ ~chriz-sod-remix/baf/csr290guard.baf~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csr290guard.tra~

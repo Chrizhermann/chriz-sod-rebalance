@@ -138,6 +138,7 @@ COMPILE ~fixture/csretbgt.baf~
 ''', encoding="ascii")
         (self.game / "repair.tp2").write_text('''BACKUP ~repair-backup~
 AUTHOR ~fixture~
+LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~
 BEGIN ~production component 291 harness~ DESIGNATED 291
 INCLUDE ~chriz-sod-remix/lib/comp291.tpa~
 ''', encoding="ascii")
