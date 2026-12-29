@@ -88,7 +88,9 @@ class LiiaReportTests(unittest.TestCase):
         self.assert_report(game)
         first = (game.root/'override/bdliia.dlg').read_bytes()
         setup = game.root/'second-report.tp2'
-        setup.write_text('BACKUP ~second-report-backup~ AUTHOR ~test~ BEGIN ~second report~\n'
+        setup.write_text('BACKUP ~second-report-backup~ AUTHOR ~test~\n'
+                         'LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~\n'
+                         'BEGIN ~second report~\n'
                          'INCLUDE ~chriz-sod-remix/lib/comp177.tpa~\n')
         self.success(game, game._run(setup))
         self.assertEqual((game.root/'override/bdliia.dlg').read_bytes(), first)

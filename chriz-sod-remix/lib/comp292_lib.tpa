@@ -560,7 +560,7 @@ DEFINE_ACTION_FUNCTION csr292_host_ending INT_VAR choice = 0 BEGIN
   BUT_ONLY
   LAF csr292_prep_text INT_VAR choice STR_VAR gate = ~  Global("K#FrameDelay","LOCALS",0)~ bank = ~K#ImportContainer~ script = ~CSRETBGT.BCS~ RET csr292_prep = text END
   EXTEND_TOP ~CSRETBGT.bcs~ ~.../csr292skip.baf~ EVALUATE_BUFFER
-  EXTEND_TOP ~CSRETBGT.bcs~ ~chriz-sod-remix/baf/csr290guard.baf~ USING ~chriz-sod-remix/languages/english/csr290guard.tra~
+  EXTEND_TOP ~CSRETBGT.bcs~ ~chriz-sod-remix/baf/csr290guard.baf~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csr290guard.tra~
 END
 
 DEFINE_ACTION_FUNCTION csr292_host_skip INT_VAR choice = 0 BEGIN

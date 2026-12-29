@@ -17,7 +17,7 @@
 // script assignment is FILE_EXISTS_IN_GAME-guarded with the SoD-native stack
 // as fallback, so the fight is complete on every install.
 
-LOAD_TRA ~chriz-sod-remix/languages/english/comp170.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/comp170.tra~
 
 INCLUDE ~chriz-sod-remix/lib/relocated_loot.tpa~
 // Preserve the original drop's identification, not the blanket IDENTIFIED

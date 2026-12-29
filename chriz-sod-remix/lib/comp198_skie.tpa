@@ -71,7 +71,7 @@ ACTION_IF NOT VARIABLE_IS_SET csr_root BEGIN
 END
 
 COMPILE ~%csr_root%/dlg/csr198sk.d~
-  USING ~%csr_root%/languages/english/csr198sk.tra~
+  USING ~%csr_root%/languages/%LANGUAGE%/csr198sk.tra~
 
 <<<<<<<< .../csr198-skie-cameo.baf
 // Existing saves can contain both an imported SKIE and the old council cameo.

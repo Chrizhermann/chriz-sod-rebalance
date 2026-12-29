@@ -48,7 +48,12 @@ class RelocatedLootIdentificationTests(unittest.TestCase):
             item("BDHELM10", flags=0x85), item("BDSW2H03", flags=0x82)]))
         grant_lines = [line.strip() for line in source.splitlines()
                        if "ADD_CRE_ITEM" in line]
-        harness = "BACKUP ~test-backup~\nAUTHOR ~test~\nBEGIN ~loot grants~\n" + prefix
+        harness = (
+            "BACKUP ~test-backup~\nAUTHOR ~test~\n"
+            "LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~\n"
+            "BEGIN ~loot grants~\n"
+            + prefix
+        )
         expected = {}
         for index, line in enumerate(grant_lines):
             match = re.match(r"ADD_CRE_ITEM ~([^~]+)~\s+#(\d+)\s+#(\d+)\s+#(\d+)\s+(.+?)\s+~(?:inv|QITEM|ARMOR|CLOAK|GLOVES|WEAPON\d|HELMET)~", line)

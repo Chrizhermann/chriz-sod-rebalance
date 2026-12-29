@@ -3,7 +3,7 @@
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
 INCLUDE ~chriz-sod-remix/lib/xp_silent.tpa~
 LAF csr_create_silent_xp_spell INT_VAR xp = 22000 STR_VAR resref = ~csrxp175~ END
-LOAD_TRA ~chriz-sod-remix/languages/english/comp180.tra~
+LOAD_TRA ~chriz-sod-remix/languages/%LANGUAGE%/comp180.tra~
 LAF csr_ensure_dlg_states INT_VAR count = 3 STR_VAR dialog = ~csrcele~ END
 COMPILE ~chriz-sod-remix/dlg/csr175.d~
-  USING ~chriz-sod-remix/languages/english/comp180.tra~
+  USING ~chriz-sod-remix/languages/%LANGUAGE%/comp180.tra~

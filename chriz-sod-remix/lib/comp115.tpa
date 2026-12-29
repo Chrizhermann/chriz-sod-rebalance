@@ -51,9 +51,9 @@ OUTER_SET csr115_s59474 = 59474 + csr115_shift
 OUTER_SET csr115_s59772 = 59772 + csr115_shift
 OUTER_SET csr115_s66863 = 66863 + csr115_shift
 OUTER_SET csr115_s69603 = 69603 + csr115_shift
-LOAD_TRA ~%csr_root%/languages/english/csr115.tra~
-LOAD_TRA ~%csr_root%/languages/english/csr115fl.tra~
-LOAD_TRA ~%csr_root%/languages/english/csr115script.tra~
+LOAD_TRA ~%csr_root%/languages/%LANGUAGE%/csr115.tra~
+LOAD_TRA ~%csr_root%/languages/%LANGUAGE%/csr115fl.tra~
+LOAD_TRA ~%csr_root%/languages/%LANGUAGE%/csr115script.tra~
 
 DEFINE_PATCH_FUNCTION csr115_write_blocks
   STR_VAR file = ~~ pattern = ~~
