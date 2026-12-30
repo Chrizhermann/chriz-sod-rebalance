@@ -194,7 +194,7 @@ class Component285MissingResourceTests(InstallerFixture):
 class Component285EffectiveTests(InstallerFixture):
     INPUTS = (
         "BDBELHIF.CRE", "BDBELHIF.BCS", "BDBELHIA.ITM", "BDBELHI1.ITM", "BDBELHI2.ITM",
-        "BD4700.BCS", "BD4700.ARE", "BD4600.ARE", "BDELEV01.BCS", "BDCUT56.BCS", "DDOORH.VVC",
+        "BD4700.BCS", "BD4700.ARE", "BD4600.ARE", "BD4600.BCS", "BDELEV01.BCS", "BDCUT56.BCS", "DDOORH.VVC",
         "BDABIGRE.CRE", "BDABIRED.CRE", "BDERINYE.CRE", "BDBONEFI.CRE",
         "BDHEPHER.BCS", "BDFINHEP.CRE", "BDFINHEP.SPL", "BDCLMA01.BCS",
     )
@@ -206,12 +206,14 @@ class Component285EffectiveTests(InstallerFixture):
         "WIZARD_GREATER_MALISON", "CLERIC_CURE_SERIOUS_WOUNDS", "CLERIC_COMMAND",
     )
     CHANGED = {"BDBELHIF.CRE", "BDBELHIF.BCS", "BD4700.BCS", "BD4600.ARE",
-               "BDELEV01.BCS", "BDHEPHER.BCS"}
+               "BD4600.BCS", "BDELEV01.BCS", "BDHEPHER.BCS"}
     CREATED = ({f"CSR285D{i}.{suffix}" for i in range(1, 5) for suffix in ("CRE", "BCS")}
                | {f"CSR285H{i}.SPL" for i in range(2, 6)}
                | {"CSR285AR.ITM", "CSR285W1.ITM", "CSR285W2.ITM",
                   "CSR285HP.CRE", "CSR285HI.CRE", "CSR285HF.SPL", "CSR285HX.SPL",
-                  "CSR285HB.BCS", "CSR285HN.BCS", "CSR285HC.BCS"})
+                  "CSR285HB.BCS", "CSR285HN.BCS", "CSR285HC.BCS",
+                  "CSR285PT.CRE", "CSR285PT.BCS", "CSR285PT.DLG",
+                  "CSR285GO.BCS", "CSR285PR.BCS"})
 
     @classmethod
     def setUpClass(cls):
@@ -330,9 +332,11 @@ class Component285EffectiveTests(InstallerFixture):
 
         portal = self.script("BDELEV01.BCS")
         self.assertIn('GLOBAL("BD_HELLEVATOR","GLOBAL",0)', portal)
-        self.assertEqual(portal.count('SETGLOBAL("BD_PLOT","GLOBAL",560)'), 1)
-        self.assertEqual(portal.count('STARTCUTSCENEEX("BDCUT56",FALSE)'), 1)
+        self.assertEqual(portal.count('CREATECREATURE("CSR285PT",[1278.1120],'), 1)
         self.assertNotIn('STARTCUTSCENEEX("BDCUT55",FALSE)', portal)
+        go = self.script("CSR285GO.BCS")
+        self.assertEqual(go.count('SETGLOBAL("BD_PLOT","GLOBAL",560)'), 1)
+        self.assertEqual(go.count('STARTCUTSCENEEX("BDCUT56",FALSE)'), 1)
         self.assertEqual(self.resource("BDCUT56.BCS"), originals["BDCUT56.BCS"])
         self.assertIn('GLOBALLT("BD_PLOT","GLOBAL",560)', arena)
 
@@ -423,13 +427,14 @@ class Component285EffectiveTests(InstallerFixture):
         self.assertEqual(self.resource("BDBELHIF.CRE"), b"CRE")
         self.assertTrue((self.override / "csr285h2.spl").exists())
         self.assertIn('CSR285_INIT', self.script("BDBELHIF.BCS"))
-        self.assertIn('BDCUT56', self.script("BDELEV01.BCS"))
+        self.assertIn('CSR285PT', self.script("BDELEV01.BCS"))
+        self.assertIn('BDCUT56', self.script("CSR285GO.BCS"))
 
     def test_duplicate_portal_activation_is_replaced_once(self):
         script = self.resource("BDELEV01.BCS").replace(b"\r\n", b"\n")
         (self.override / "bdelev01.bcs").write_bytes(script[:-3] + script[3:])
         self.assert_success(self.install())
-        self.assertEqual(self.script("BDELEV01.BCS").count('STARTCUTSCENEEX("BDCUT56",FALSE)'), 1)
+        self.assertEqual(self.script("BDELEV01.BCS").count('CREATECREATURE("CSR285PT",[1278.1120],'), 1)
 
     def test_truncated_native_transform_does_not_affect_owned_spells(self):
         (self.override / "bdfinhep.spl").write_bytes(b"SPL V1  ")

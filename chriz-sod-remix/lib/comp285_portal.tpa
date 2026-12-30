@@ -1,4 +1,5 @@
-// Own the downstairs activation, switch sound and map label. Keep gathering
+// Own the downstairs one-way portal visuals, clickable portal region, switch
+// sound, map label, arrival hint, and confirmation dialog. Keep gathering
 // checks and the upper-arrival scripts outside this component's ownership.
 INCLUDE ~chriz-sod-remix/lib/overwrite.tpa~
 
@@ -6,113 +7,383 @@ DEFINE_ACTION_FUNCTION csr285_portal_preflight BEGIN
   // Callable entry point retained for component consumers.
 END
 
-DEFINE_ACTION_FUNCTION csr285_portal_install BEGIN
-  OUTER_SET csr285_portal_x = 1354
-  OUTER_SET csr285_portal_y = 1114
-  ACTION_IF FILE_EXISTS_IN_GAME ~bd4600.are~ BEGIN
-    COPY_EXISTING ~bd4600.are~ ~override~
-      SET writable = SOURCE_SIZE >= 0xf4
-      PATCH_IF writable BEGIN
-        READ_LONG 0xa4 dc READ_LONG 0xa8 doff
-        READ_LONG 0xc4 noff READ_LONG 0xc8 nc
-        READ_LONG 0x7c voff READ_SHORT 0x80 vc
-        SET writable = doff + dc * 0xc8 <= SOURCE_SIZE AND noff + nc * 0x34 <= SOURCE_SIZE
-          AND voff + vc * 4 <= SOURCE_SIZE
-      END
-      PATCH_IF writable BEGIN
-        SET door = (0 - 1)
-        FOR (i = 0; i < dc; ++i) BEGIN
-          READ_ASCII (doff + i * 0xc8) name (32) NULL
-          READ_ASCII (doff + i * 0xc8 + 0x80) script (8) NULL
-          PATCH_IF ~%name%~ STRING_EQUAL_CASE ~Door01~ OR ~%script%~ STRING_EQUAL_CASE ~BDELEV01~ BEGIN
-            SET door = doff + i * 0xc8
-            WRITE_ASCII (door + 0x58) ~~ #16
-            WRITE_ASCII (door + 0x80) ~BDELEV01~ #8
-            READ_SHORT (door + 0x74) csr285_portal_x
-            READ_SHORT (door + 0x76) csr285_portal_y
-          END
-        END
-        PATCH_IF door < 0 BEGIN
-          // Append a replacement table so unrelated sections keep their offsets.
-          READ_ASCII doff old_doors (dc * 0xc8)
-          SET new_doors = BUFFER_LENGTH
-          INSERT_BYTES new_doors ((dc + 1) * 0xc8)
-          WRITE_ASCIIE new_doors ~%old_doors%~
-          SET door = new_doors + dc * 0xc8
-          WRITE_LONG 0xa8 new_doors WRITE_LONG 0xa4 (dc + 1)
-          WRITE_ASCII door ~Door01~ #32
-          WRITE_ASCII (door + 0x20) ~DOOR01~ #8
-          WRITE_LONG (door + 0x28) 516
-          WRITE_LONG (door + 0x2c) vc WRITE_LONG (door + 0x34) vc
-          WRITE_SHORT (door + 0x30) 17 WRITE_SHORT (door + 0x32) 17
-          PATCH_FOR_EACH rectangle IN 0x38 0x40 BEGIN
-            WRITE_SHORT (door + rectangle) 1412 WRITE_SHORT (door + rectangle + 2) 1043
-            WRITE_SHORT (door + rectangle + 4) 1448 WRITE_SHORT (door + rectangle + 6) 1085
-          END
-          WRITE_SHORT (door + 0x68) 8 WRITE_SHORT (door + 0x70) 1
-          WRITE_ASCII (door + 0x80) ~BDELEV01~ #8
-          PATCH_FOR_EACH point IN 0x74 0x90 0x94 BEGIN
-            WRITE_SHORT (door + point) csr285_portal_x WRITE_SHORT (door + point + 2) csr285_portal_y
-          END
-          READ_ASCII voff old_vertices (vc * 4)
-          SET new_vertices = BUFFER_LENGTH
-          INSERT_BYTES new_vertices ((vc + 17) * 4)
-          WRITE_ASCIIE new_vertices ~%old_vertices%~
-          WRITE_LONG 0x7c new_vertices WRITE_SHORT 0x80 (vc + 17)
-          DEFINE_ASSOCIATIVE_ARRAY polygon BEGIN
-            0,1412 => 1069 1,1432 => 1085 2,1447 => 1074 3,1447 => 1071
-            4,1446 => 1069 5,1442 => 1067 6,1442 => 1061 7,1448 => 1058
-            8,1448 => 1056 9,1430 => 1043 10,1428 => 1044 11,1419 => 1050
-            12,1419 => 1052 13,1420 => 1053 14,1420 => 1060 15,1415 => 1064 16,1412 => 1067
-          END
-          PHP_EACH polygon AS vertex => y BEGIN
-            WRITE_SHORT (new_vertices + (vc + vertex_0) * 4) vertex_1
-            WRITE_SHORT (new_vertices + (vc + vertex_0) * 4 + 2) y
-          END
-        END
-        SET note = (0 - 1)
-        FOR (i = 0; i < nc; ++i) BEGIN
-          READ_SHORT (noff + i * 0x34) x READ_SHORT (noff + i * 0x34 + 2) y
-          PATCH_IF x = 1340 AND y = 1150 BEGIN
-            SET note = noff + i * 0x34
-            SAY (note + 4) @28501
-          END
-        END
-        PATCH_IF note < 0 BEGIN
-          READ_ASCII noff old_notes (nc * 0x34)
-          SET new_notes = BUFFER_LENGTH
-          INSERT_BYTES new_notes ((nc + 1) * 0x34)
-          WRITE_ASCIIE new_notes ~%old_notes%~
-          SET note = new_notes + nc * 0x34
-          WRITE_LONG 0xc4 new_notes WRITE_LONG 0xc8 (nc + 1)
-          WRITE_SHORT note 1340 WRITE_SHORT (note + 2) 1150
-          SAY (note + 4) @28501
-          WRITE_SHORT (note + 8) 1 WRITE_SHORT (note + 10) 2
-        END
-      END ELSE BEGIN
-        PATCH_PRINT ~#285: BD4600 area tables cannot be written; portal script is still installed.~
-      END
-    BUT_ONLY
+DEFINE_PATCH_FUNCTION csr285_write_anim_entry
+  INT_VAR
+    at = 0
+    x = 0
+    y = 0
+    seq = 0
+    flags = 0x001043
+    transp = 0
+  STR_VAR
+    name = ~~
+    bam = ~~
+BEGIN
+  FOR (b = 0; b < 0x4c; ++b) BEGIN WRITE_BYTE (at + b) 0 END
+  WRITE_ASCIIE at ~%name%~ #32
+  WRITE_SHORT (at + 0x20) x
+  WRITE_SHORT (at + 0x22) y
+  WRITE_LONG (at + 0x24) 0xffffffff
+  WRITE_ASCIIE (at + 0x28) ~%bam%~ #8
+  WRITE_SHORT (at + 0x30) seq
+  WRITE_SHORT (at + 0x32) 0
+  WRITE_LONG (at + 0x34) flags
+  WRITE_SHORT (at + 0x38) 0
+  WRITE_SHORT (at + 0x3a) transp
+END
+
+DEFINE_ACTION_FUNCTION csr285_create_portal_speaker BEGIN
+  LAF csr_readable_cre STR_VAR resource = ~cutspy.cre~ RET readable END
+  ACTION_IF readable BEGIN
+    COPY_EXISTING ~cutspy.cre~ ~override/csr285pt.cre~
   END ELSE BEGIN
-    PRINT ~#285: BD4600 is absent; portal script is still installed.~
+    COPY ~.../csr285-empty.cre~ ~override/csr285pt.cre~
+      INSERT_BYTES 0 0x324
+      WRITE_ASCII 0 ~CRE V1.0~ #8
+      WRITE_LONG 0x08 0xffffffff WRITE_LONG 0x0c 0xffffffff
+      WRITE_SHORT 0x24 1 WRITE_SHORT 0x26 1
+      WRITE_LONG 0x28 0xd300
+      WRITE_SHORT 0x46 10 WRITE_BYTE 0x52 19 WRITE_BYTE 0x53 1
+      FOR (at = 0xa4; at < 0x234; at += 4) BEGIN WRITE_LONG at 0xffffffff END
+      WRITE_BYTE 0x234 1
+      PATCH_FOR_EACH at IN 0x238 0x23a 0x23b 0x23c 0x23d 0x23e BEGIN WRITE_BYTE at 9 END
+      WRITE_BYTE 0x23f 10 WRITE_BYTE 0x240 5 WRITE_SHORT 0x242 60
+      WRITE_BYTE 0x271 1 WRITE_BYTE 0x272 255 WRITE_BYTE 0x273 255 WRITE_BYTE 0x275 4
+      WRITE_LONG 0x27c 0xffffffff
+      PATCH_FOR_EACH at IN 0x2a0 0x2a8 0x2b0 0x2bc 0x2c4 BEGIN WRITE_LONG at 0x324 END
+      WRITE_LONG 0x2b8 0x2d4
+      FOR (slot = 0; slot < 39; ++slot) BEGIN WRITE_SHORT (0x2d4 + slot * 2) 0xffff END
   END
-  ACTION_IF NOT FILE_EXISTS_IN_GAME ~bdelev01.bcs~ BEGIN
-    MKDIR ~weidu_external/chriz-sod-remix~
-    COPY ~.../csr285-empty-portal.baf~ ~weidu_external/chriz-sod-remix/bdelev01.baf~
-    COMPILE ~weidu_external/chriz-sod-remix/bdelev01.baf~
-  END
-  COPY_EXISTING ~bdelev01.bcs~ ~override~
-    DECOMPILE_AND_PATCH BEGIN
-      LPF csr_replace_script_blocks INT_VAR append = 1
-        STR_VAR pattern = ~SetGlobal("bd_hellevator"\|StartCutSceneEx("bdcut5[56]"~
-          replacement = ~IF
+  COPY_EXISTING ~csr285pt.cre~ ~override~
+    SAY 0x08 @28505
+    SAY 0x0c @28505
+    WRITE_LONG 0x20 0
+    WRITE_LONG 0x2c8 0
+    WRITE_ASCII 0x248 ~csr285pt~ #8
+    WRITE_ASCII 0x250 ~~ #8
+    WRITE_ASCII 0x258 ~~ #8
+    WRITE_ASCII 0x260 ~~ #8
+    WRITE_ASCII 0x268 ~~ #8
+    WRITE_ASCII 0x280 ~csr285pt~ #32
+    WRITE_ASCII 0x2cc ~csr285pt~ #8
+    WRITE_BYTE 0x270 128
+    PATCH_IF readable BEGIN LPF DELETE_CRE_ITEM STR_VAR item_to_delete = ~.*~ END END
+END
+
+DEFINE_ACTION_FUNCTION csr285_portal_install BEGIN
+  OUTER_SET csr285_portal_x = 1278
+  OUTER_SET csr285_portal_y = 1120
+
+  WITH_TRA ~chriz-sod-remix/languages/%LANGUAGE%/csr285pt.tra~ BEGIN
+    ACTION_IF FILE_EXISTS_IN_GAME ~bd4600.are~ BEGIN
+      COPY_EXISTING ~bd4600.are~ ~override~
+        SET writable = SOURCE_SIZE >= 0xf4
+        PATCH_IF writable BEGIN
+          READ_LONG 0xa4 dc READ_LONG 0xa8 doff
+          READ_LONG 0xc4 noff READ_LONG 0xc8 nc
+          READ_LONG 0x7c voff READ_SHORT 0x80 vc
+          READ_SHORT 0x5a rc READ_LONG 0x5c roff
+          READ_LONG 0xac ac READ_LONG 0xb0 aoff
+          SET writable = doff + dc * 0xc8 <= SOURCE_SIZE
+            AND noff + nc * 0x34 <= SOURCE_SIZE
+            AND voff + vc * 4 <= SOURCE_SIZE
+            AND roff + rc * 0xc4 <= SOURCE_SIZE
+            AND aoff + ac * 0x4c <= SOURCE_SIZE
+        END
+        PATCH_IF writable BEGIN
+          // 1. Keep Door01 (the stone plinth) silent and bound to BDELEV01.
+          SET door = (0 - 1)
+          FOR (i = 0; i < dc; ++i) BEGIN
+            READ_ASCII (doff + i * 0xc8) name (32) NULL
+            READ_ASCII (doff + i * 0xc8 + 0x80) script (8) NULL
+            PATCH_IF ~%name%~ STRING_EQUAL_CASE ~Door01~ OR ~%script%~ STRING_EQUAL_CASE ~BDELEV01~ BEGIN
+              SET door = doff + i * 0xc8
+              WRITE_ASCII (door + 0x58) ~~ #16
+              WRITE_ASCII (door + 0x80) ~BDELEV01~ #8
+            END
+          END
+          PATCH_IF door < 0 BEGIN
+            READ_ASCII doff old_doors (dc * 0xc8)
+            SET new_doors = BUFFER_LENGTH
+            INSERT_BYTES new_doors ((dc + 1) * 0xc8)
+            WRITE_ASCIIE new_doors ~%old_doors%~
+            SET door = new_doors + dc * 0xc8
+            WRITE_LONG 0xa8 new_doors WRITE_LONG 0xa4 (dc + 1)
+            WRITE_ASCII door ~Door01~ #32
+            WRITE_ASCII (door + 0x20) ~DOOR01~ #8
+            WRITE_LONG (door + 0x28) 516
+            WRITE_LONG (door + 0x2c) vc WRITE_LONG (door + 0x34) vc
+            WRITE_SHORT (door + 0x30) 17 WRITE_SHORT (door + 0x32) 17
+            PATCH_FOR_EACH rectangle IN 0x38 0x40 BEGIN
+              WRITE_SHORT (door + rectangle) 1412 WRITE_SHORT (door + rectangle + 2) 1043
+              WRITE_SHORT (door + rectangle + 4) 1448 WRITE_SHORT (door + rectangle + 6) 1085
+            END
+            WRITE_SHORT (door + 0x68) 8 WRITE_SHORT (door + 0x70) 1
+            WRITE_ASCII (door + 0x80) ~BDELEV01~ #8
+            PATCH_FOR_EACH point IN 0x74 0x90 0x94 BEGIN
+              WRITE_SHORT (door + point) 1354 WRITE_SHORT (door + point + 2) 1114
+            END
+            READ_ASCII voff old_vertices (vc * 4)
+            SET new_vertices = BUFFER_LENGTH
+            INSERT_BYTES new_vertices ((vc + 17) * 4)
+            WRITE_ASCIIE new_vertices ~%old_vertices%~
+            WRITE_LONG 0x7c new_vertices WRITE_SHORT 0x80 (vc + 17)
+            DEFINE_ASSOCIATIVE_ARRAY polygon BEGIN
+              0,1412 => 1069 1,1432 => 1085 2,1447 => 1074 3,1447 => 1071
+              4,1446 => 1069 5,1442 => 1067 6,1442 => 1061 7,1448 => 1058
+              8,1448 => 1056 9,1430 => 1043 10,1428 => 1044 11,1419 => 1050
+              12,1419 => 1052 13,1420 => 1053 14,1420 => 1060 15,1415 => 1064 16,1412 => 1067
+            END
+            PHP_EACH polygon AS vertex => y BEGIN
+              WRITE_SHORT (new_vertices + (vc + vertex_0) * 4) vertex_1
+              WRITE_SHORT (new_vertices + (vc + vertex_0) * 4 + 2) y
+            END
+            SET voff = new_vertices SET vc += 17
+          END
+
+          // 2. Map note at (1340, 1150).
+          SET note = (0 - 1)
+          FOR (i = 0; i < nc; ++i) BEGIN
+            READ_SHORT (noff + i * 0x34) x READ_SHORT (noff + i * 0x34 + 2) y
+            PATCH_IF x = 1340 AND y = 1150 BEGIN
+              SET note = noff + i * 0x34
+              SAY (note + 4) @28501
+            END
+          END
+          PATCH_IF note < 0 BEGIN
+            READ_ASCII noff old_notes (nc * 0x34)
+            SET new_notes = BUFFER_LENGTH
+            INSERT_BYTES new_notes ((nc + 1) * 0x34)
+            WRITE_ASCIIE new_notes ~%old_notes%~
+            SET note = new_notes + nc * 0x34
+            WRITE_LONG 0xc4 new_notes WRITE_LONG 0xc8 (nc + 1)
+            WRITE_SHORT note 1340 WRITE_SHORT (note + 2) 1150
+            SAY (note + 4) @28501
+            WRITE_SHORT (note + 8) 1 WRITE_SHORT (note + 10) 2
+          END
+
+          // 3. Clickable center portal trigger (compact diamond over the standing
+          // portal sprite so party members can walk freely around the dais).
+          SET preg = (0 - 1) SET pvert = (0 - 1)
+          FOR (i = 0; i < rc; ++i) BEGIN
+            READ_ASCII (roff + i * 0xc4) rname (32) NULL
+            PATCH_IF ~%rname%~ STRING_EQUAL_CASE ~CSR285Portal~ BEGIN
+              SET preg = roff + i * 0xc4
+              READ_SHORT (preg + 0x2a) pv_cnt READ_LONG (preg + 0x2c) pv_idx
+              PATCH_IF pv_cnt >= 4 AND pv_idx + 4 <= vc BEGIN
+                SET pvert = pv_idx
+              END
+            END
+          END
+          PATCH_IF preg < 0 BEGIN
+            READ_ASCII roff old_regs (rc * 0xc4)
+            SET new_regs = BUFFER_LENGTH
+            INSERT_BYTES new_regs ((rc + 1) * 0xc4)
+            WRITE_ASCIIE new_regs ~%old_regs%~
+            SET preg = new_regs + rc * 0xc4
+            WRITE_LONG 0x5c new_regs WRITE_SHORT 0x5a (rc + 1)
+          END
+          PATCH_IF pvert < 0 BEGIN
+            READ_ASCII voff old_vertices (vc * 4)
+            SET new_vertices = BUFFER_LENGTH
+            INSERT_BYTES new_vertices ((vc + 4) * 4)
+            WRITE_ASCIIE new_vertices ~%old_vertices%~
+            WRITE_LONG 0x7c new_vertices WRITE_SHORT 0x80 (vc + 4)
+            SET pvert = vc SET voff = new_vertices SET vc += 4
+          END
+          FOR (b = 0; b < 0xc4; ++b) BEGIN WRITE_BYTE (preg + b) 0 END
+          WRITE_ASCII preg ~CSR285Portal~ #32
+          WRITE_SHORT (preg + 0x20) 1
+          WRITE_SHORT (preg + 0x22) 1232 WRITE_SHORT (preg + 0x24) 1054
+          WRITE_SHORT (preg + 0x26) 1324 WRITE_SHORT (preg + 0x28) 1168
+          WRITE_SHORT (preg + 0x2a) 4
+          WRITE_LONG  (preg + 0x2c) pvert
+          WRITE_LONG  (preg + 0x34) 28
+          WRITE_LONG  (preg + 0x60) 0
+          WRITE_LONG  (preg + 0x64) 0xffffffff
+          WRITE_SHORT (preg + 0x70) 1278 WRITE_SHORT (preg + 0x72) 1160
+          WRITE_ASCII (preg + 0x7c) ~CSR285PR~ #8
+          WRITE_SHORT (preg + 0x84) 1278 WRITE_SHORT (preg + 0x86) 1160
+          WRITE_SHORT (voff + (pvert + 0) * 4) 1278 WRITE_SHORT (voff + (pvert + 0) * 4 + 2) 1054
+          WRITE_SHORT (voff + (pvert + 1) * 4) 1324 WRITE_SHORT (voff + (pvert + 1) * 4 + 2) 1111
+          WRITE_SHORT (voff + (pvert + 2) * 4) 1278 WRITE_SHORT (voff + (pvert + 2) * 4 + 2) 1168
+          WRITE_SHORT (voff + (pvert + 3) * 4) 1232 WRITE_SHORT (voff + (pvert + 3) * 4 + 2) 1111
+
+          // 4. Permanent portal animations centered between the four braziers
+          // plus a glowing rune on the stone plinth. Overwrite in-place when all
+          // 15 owned entries are already present (byte-identical idempotency).
+          CLEAR_ARRAY csr285_anames
+          CLEAR_ARRAY csr285_ax
+          CLEAR_ARRAY csr285_ay
+          CLEAR_ARRAY csr285_abam
+          CLEAR_ARRAY csr285_aseq
+          CLEAR_ARRAY csr285_aflg
+          CLEAR_ARRAY csr285_atr
+          DEFINE_ASSOCIATIVE_ARRAY csr285_ring BEGIN
+            0,1368  => 1148   1,1356  => 1176   2,1323  => 1196   3,1278  => 1203
+            4,1233  => 1196   5,1200  => 1176   6,1188  => 1148   7,1200  => 1121
+            8,1233  => 1100   9,1278  => 1093   10,1323 => 1100   11,1356 => 1121
+          END
+          PHP_EACH csr285_ring AS k => gy BEGIN
+            SET idx = k_0
+            SPRINT $csr285_anames(~%idx%~) ~CSR285_Glyph_%idx%~
+            SET $csr285_ax(~%idx%~) = k_1
+            SET $csr285_ay(~%idx%~) = gy
+            SPRINT $csr285_abam(~%idx%~) ~SPSCHGI~
+            SET $csr285_aseq(~%idx%~) = 0
+            SET $csr285_aflg(~%idx%~) = 0x001147
+            SET $csr285_atr(~%idx%~) = 0
+          END
+          SPRINT $csr285_anames(~12~) ~CSR285_Swirl~  SET $csr285_ax(~12~) = 1278 SET $csr285_ay(~12~) = 1134
+          SPRINT $csr285_abam(~12~) ~BDETHER~         SET $csr285_aseq(~12~) = 0  SET $csr285_aflg(~12~) = 0x001147 SET $csr285_atr(~12~) = 10
+          SPRINT $csr285_anames(~13~) ~CSR285_Portal~ SET $csr285_ax(~13~) = 1278 SET $csr285_ay(~13~) = 1160
+          SPRINT $csr285_abam(~13~) ~SPDIMNDR~        SET $csr285_aseq(~13~) = 1  SET $csr285_aflg(~13~) = 0x001043 SET $csr285_atr(~13~) = 0
+          SPRINT $csr285_anames(~14~) ~CSR285_Plinth~ SET $csr285_ax(~14~) = 1430 SET $csr285_ay(~14~) = 1094
+          SPRINT $csr285_abam(~14~) ~SPSCHGI~         SET $csr285_aseq(~14~) = 0  SET $csr285_aflg(~14~) = 0x001047 SET $csr285_atr(~14~) = 0
+
+          SET found_owned = 0
+          CLEAR_ARRAY csr285_aexisting
+          FOR (i = 0; i < ac; ++i) BEGIN
+            READ_ASCII (aoff + i * 0x4c) aname (32) NULL
+            FOR (j = 0; j < 15; ++j) BEGIN
+              SPRINT want $csr285_anames(~%j%~)
+              PATCH_IF ~%aname%~ STRING_EQUAL_CASE ~%want%~ AND NOT VARIABLE_IS_SET $csr285_aexisting(~%j%~) BEGIN
+                SET $csr285_aexisting(~%j%~) = aoff + i * 0x4c
+                SET found_owned += 1
+              END
+            END
+          END
+
+          PATCH_IF found_owned = 15 BEGIN
+            FOR (j = 0; j < 15; ++j) BEGIN
+              LPF csr285_write_anim_entry
+                INT_VAR at = $csr285_aexisting(~%j%~)
+                  x = $csr285_ax(~%j%~) y = $csr285_ay(~%j%~)
+                  seq = $csr285_aseq(~%j%~) flags = $csr285_aflg(~%j%~) transp = $csr285_atr(~%j%~)
+                STR_VAR name = EVAL $csr285_anames(~%j%~) bam = EVAL $csr285_abam(~%j%~)
+              END
+            END
+          END ELSE BEGIN
+            SPRINT kept_anims ~~ SET kept_cnt = 0
+            FOR (i = 0; i < ac; ++i) BEGIN
+              READ_ASCII (aoff + i * 0x4c) aname (32) NULL
+              PATCH_IF NOT (~%aname%~ STRING_CONTAINS_REGEXP ~^CSR285_~ = 0) BEGIN
+                READ_ASCII (aoff + i * 0x4c) raw_anim (0x4c)
+                SPRINT kept_anims ~%kept_anims%%raw_anim%~
+                SET kept_cnt += 1
+              END
+            END
+            SET new_anims = BUFFER_LENGTH
+            INSERT_BYTES new_anims ((kept_cnt + 15) * 0x4c)
+            WRITE_ASCIIE new_anims ~%kept_anims%~
+            FOR (j = 0; j < 15; ++j) BEGIN
+              LPF csr285_write_anim_entry
+                INT_VAR at = new_anims + (kept_cnt + j) * 0x4c
+                  x = $csr285_ax(~%j%~) y = $csr285_ay(~%j%~)
+                  seq = $csr285_aseq(~%j%~) flags = $csr285_aflg(~%j%~) transp = $csr285_atr(~%j%~)
+                STR_VAR name = EVAL $csr285_anames(~%j%~) bam = EVAL $csr285_abam(~%j%~)
+              END
+            END
+            WRITE_LONG 0xac (kept_cnt + 15)
+            WRITE_LONG 0xb0 new_anims
+          END
+        END ELSE BEGIN
+          PATCH_PRINT ~#285: BD4600 area tables cannot be written; portal scripts are still installed.~
+        END
+      BUT_ONLY
+    END ELSE BEGIN
+      PRINT ~#285: BD4600 is absent; portal scripts are still installed.~
+    END
+
+    // Invisible narrator speaker, confirmation dialog, launch cutscene, and center-portal trigger script.
+    LAF csr285_create_portal_speaker END
+    COMPILE ~chriz-sod-remix/dlg/csr285pt.d~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csr285pt.tra~
+    COMPILE EVALUATE_BUFFER ~.../csr285pt.baf~
+    COMPILE EVALUATE_BUFFER ~.../csr285go.baf~
+    COMPILE EVALUATE_BUFFER ~.../csr285pr.baf~ USING ~chriz-sod-remix/languages/%LANGUAGE%/csr285pt.tra~
+
+    // Plinth script: preserve foreign and gathering blocks; route activation to confirmation dialog.
+    ACTION_IF NOT FILE_EXISTS_IN_GAME ~bdelev01.bcs~ BEGIN
+      MKDIR ~weidu_external/chriz-sod-remix~
+      COPY ~.../csr285-empty-portal.baf~ ~weidu_external/chriz-sod-remix/bdelev01.baf~
+      COMPILE ~weidu_external/chriz-sod-remix/bdelev01.baf~
+    END
+    COPY_EXISTING ~bdelev01.bcs~ ~override~
+      DECOMPILE_AND_PATCH BEGIN
+        LPF csr_replace_script_blocks INT_VAR append = 1
+          STR_VAR pattern = ~SetGlobal("bd_hellevator"\|StartCutSceneEx("bdcut5[56]"\|"CSR285_PORTAL_ASK"~
+            replacement = ~IF
   Global("bd_hellevator","global",0)
+  Global("CSR285_PORTAL_ASK","BD4600",0)
   OR(2)
     Opened([PC])
     Closed([PC])
 THEN
   RESPONSE #100
-    StartCutSceneMode()
+    SetGlobal("CSR285_PORTAL_ASK","BD4600",1)
+    CreateCreature("csr285pt",[%csr285_portal_x%.%csr285_portal_y%],0)
+END
+
+~ END
+      END
+    BUT_ONLY
+
+    // One-time non-intrusive area hint when approaching the dais in BD4600.
+    ACTION_IF NOT FILE_EXISTS_IN_GAME ~bd4600.bcs~ BEGIN
+      MKDIR ~weidu_external/chriz-sod-remix~
+      COPY ~.../csr285-empty-portal.baf~ ~weidu_external/chriz-sod-remix/bd4600.baf~
+      COMPILE ~weidu_external/chriz-sod-remix/bd4600.baf~
+    END
+    COPY_EXISTING ~bd4600.bcs~ ~override~
+      DECOMPILE_AND_PATCH BEGIN
+        LPF csr_replace_script_blocks STR_VAR pattern = ~"CSR285_PORTAL_HINT"~ replacement = ~~ END
+      END
+    BUT_ONLY
+    EXTEND_BOTTOM ~bd4600.bcs~ ~.../csr285-area-hint.baf~ EVALUATE_BUFFER USING ~chriz-sod-remix/languages/%LANGUAGE%/csr285pt.tra~
+  END
+END
+
+<<<<<<<< .../csr285-empty.cre
+>>>>>>>>
+
+<<<<<<<< .../csr285-empty-portal.baf
+>>>>>>>>
+
+<<<<<<<< .../csr285pt.baf
+IF
+  Global("CSR285_SPOKE","LOCALS",0)
+  Global("CSR285_PORTAL_ASK","BD4600",1)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR285_SPOKE","LOCALS",1)
+    SetGlobalTimer("CSR285_TTL","LOCALS",6)
+    StartDialogueNoSet(Player1)
+END
+
+IF
+  Global("CSR285_SPOKE","LOCALS",1)
+  Global("CSR285_PORTAL_ASK","BD4600",1)
+  GlobalTimerExpired("CSR285_TTL","LOCALS")
+THEN
+  RESPONSE #100
+    SetGlobal("CSR285_PORTAL_ASK","BD4600",0)
+    DestroySelf()
+END
+
+IF
+  !Global("CSR285_PORTAL_ASK","BD4600",1)
+THEN
+  RESPONSE #100
+    DestroySelf()
+END
+>>>>>>>>
+
+<<<<<<<< .../csr285go.baf
+IF
+  True()
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
     ClearAllActions()
     SetGlobal("bd_hellevator","global",5)
     SetGlobal("bd_plot","global",560)
@@ -120,11 +391,89 @@ THEN
     Wait(1)
     StartCutSceneEx("bdcut56",FALSE)
 END
+>>>>>>>>
 
-~ END
-    END
-  BUT_ONLY
+<<<<<<<< .../csr285pr.baf
+IF
+  Clicked([ANYONE])
+  !Range(Player1Fill,25)
+  !StateCheck(Player1Fill,STATE_REALLY_DEAD)
+THEN
+  RESPONSE #100
+    DisplayString(Myself,@28510)
 END
 
-<<<<<<<< .../csr285-empty-portal.baf
+IF
+  Clicked([ANYONE])
+  !Range(Player2Fill,25)
+  !StateCheck(Player2Fill,STATE_REALLY_DEAD)
+  !NumInPartyLT(2)
+THEN
+  RESPONSE #100
+    DisplayString(Myself,@28510)
+END
+
+IF
+  Clicked([ANYONE])
+  !Range(Player3Fill,25)
+  !StateCheck(Player3Fill,STATE_REALLY_DEAD)
+  !NumInPartyLT(3)
+THEN
+  RESPONSE #100
+    DisplayString(Myself,@28510)
+END
+
+IF
+  Clicked([ANYONE])
+  !Range(Player4Fill,25)
+  !StateCheck(Player4Fill,STATE_REALLY_DEAD)
+  !NumInPartyLT(4)
+THEN
+  RESPONSE #100
+    DisplayString(Myself,@28510)
+END
+
+IF
+  Clicked([ANYONE])
+  !Range(Player5Fill,25)
+  !StateCheck(Player5Fill,STATE_REALLY_DEAD)
+  !NumInPartyLT(5)
+THEN
+  RESPONSE #100
+    DisplayString(Myself,@28510)
+END
+
+IF
+  Clicked([ANYONE])
+  !Range(Player6Fill,25)
+  !StateCheck(Player6Fill,STATE_REALLY_DEAD)
+  !NumInPartyLT(6)
+THEN
+  RESPONSE #100
+    DisplayString(Myself,@28510)
+END
+
+IF
+  Global("bd_hellevator","global",0)
+  Global("CSR285_PORTAL_ASK","BD4600",0)
+  Clicked([ANYONE])
+THEN
+  RESPONSE #100
+    SetGlobal("CSR285_PORTAL_ASK","BD4600",1)
+    CreateCreature("csr285pt",[%csr285_portal_x%.%csr285_portal_y%],0)
+END
+>>>>>>>>
+
+<<<<<<<< .../csr285-area-hint.baf
+IF
+  Global("CSR285_PORTAL_HINT","BD4600",0)
+  Global("bd_hellevator","GLOBAL",0)
+  InMyArea(Player1)
+  NearLocation(Player1,%csr285_portal_x%,%csr285_portal_y%,22)
+THEN
+  RESPONSE #100
+    SetGlobal("CSR285_PORTAL_HINT","BD4600",1)
+    DisplayStringPointLog([%csr285_portal_x%.%csr285_portal_y%],@28504)
+    Continue()
+END
 >>>>>>>>
