@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.6.21 - 2026-12-30
+
+- **285 — Avernus Basalt Tower (`BD4600`) clean one-way portal (`comp285_visuals.tpa`, `comp285_portal.tpa`):**
+  - **Grate & hanging chains removed from `BD4600` artwork (`comp285_visuals.tpa`):**
+    Replaces the iron lift grate and all four ceiling-high hanging chains with
+    seamless weathered Avernus basalt flagstones and cavern rock across 175
+    tiles (two zero-bleed contiguous `1024x1024` DXT1 PVRZ pages `B460090.PVRZ`
+    / `B460091.PVRZ` with 64 px real-map neighbor margins plus classic palette
+    TIS fallback), clears the seven orphaned chain/grate wall polygons in
+    `BD4600.WED` (matched by bounding box, preserving all braziers and the
+    plinth), and converts metal-grate searchmap footsteps (`4`) to stone (`7`)
+    in `BD4600SR.BMP`.
+  - **Unmistakable portal visuals & dual click activation (`comp285_portal.tpa`):**
+    Adds a permanent standing Dimension Door portal (`SPDIMNDR` cycle 1) framed
+    by a 12-rune arcane ring (`SPSCHGI`) and planar swirl (`BDETHER`) centered
+    between the four braziers plus a glowing plinth rune, sharpens the map note
+    to *One-Way Portal to the Summit*, adds a compact clickable center portal
+    region (`CSR285Portal`, travel cursor `28`) alongside the stone plinth
+    (`Door01`), and shows a one-time non-intrusive area hint on approach.
+  - **Spoiler-free confirmation dialog before teleporting (`CSR285PT.CRE/BCS/DLG`, `CSR285GO.BCS`):**
+    Clicking either the center portal or the plinth now opens a clear in-game
+    confirmation dialog (*One-Way Portal* — immediately transports the party to
+    the summit with no slow ascent and no way back; prepare spells, potions,
+    and protections first). Choosing *Step back and prepare first* cancels
+    cleanly for unlimited retries; choosing *Step through the portal to the
+    summit now* runs the portal flash and teleports straight to `BD4700`. Works
+    identically on standalone BG:EE+SoD and EET without EEex.
+- **Translations (PR #45):** Uses `%LANGUAGE%` consistently across all `LOAD_TRA`
+  and `USING` paths with automated multi-language parity checks.
+
 ## v0.6.20 - 2026-12-28
 
 - **256, 257 — Live-switchable Boareskyr bridge mage sequencers (`comp256_ai.tpa`):**
