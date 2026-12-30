@@ -219,7 +219,7 @@ DEFINE_ACTION_FUNCTION csr285_visuals_install BEGIN
       END
     BUT_ONLY
 
-    COPY - ~chriz-sod-remix/art/portal/CSR285.PAL~ ~override~
+    COPY - ~chriz-sod-remix/art/portal/csr285.pal~ ~override~
       FOR (slot = 0; slot < csr285_vcount; ++slot) BEGIN
         READ_ASCII (slot * 5120) $csr285_vpalette(~%slot%~) (5120)
       END
@@ -258,8 +258,8 @@ DEFINE_ACTION_FUNCTION csr285_visuals_install BEGIN
       OUTER_INNER_PATCH_SAVE csr285_vpage_b ~%csr285_vtis%~ BEGIN
         REPLACE_TEXTUALLY ~^\(.\).\(.*\)$~ ~\1\291~
       END
-      COPY ~chriz-sod-remix/art/portal/CSR285A.PVRZ~ ~override/%csr285_vpage_a%.PVRZ~
-      COPY ~chriz-sod-remix/art/portal/CSR285B.PVRZ~ ~override/%csr285_vpage_b%.PVRZ~
+      COPY ~chriz-sod-remix/art/portal/csr285a.pvrz~ ~override/%csr285_vpage_a%.PVRZ~
+      COPY ~chriz-sod-remix/art/portal/csr285b.pvrz~ ~override/%csr285_vpage_b%.PVRZ~
     END
   END ELSE BEGIN
     PRINT ~#285: BD4600 artwork has a missing or unreadable WED/TIS; only this map artwork is unchanged.~

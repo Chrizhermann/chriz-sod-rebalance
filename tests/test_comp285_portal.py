@@ -369,9 +369,10 @@ LAF csr285_portal_install END
         (self.override / 'bd4600sr.bmp').write_bytes(make_sr_bmp())
         self.assert_ok(self.install(include_visuals=True))
 
-        # PVRZ pages 90 & 91 copied (contiguous 2D layout with real-neighbor padding)
-        self.assertTrue((self.override / 'B460090.PVRZ').is_file())
-        self.assertTrue((self.override / 'B460091.PVRZ').is_file())
+        # PVRZ pages 90 & 91 copied (case-insensitive check for Linux/Windows WeiDU)
+        ov_upper = {p.name.upper() for p in self.override.iterdir()}
+        self.assertIn('B460090.PVRZ', ov_upper)
+        self.assertIn('B460091.PVRZ', ov_upper)
         # Exactly 175 tiles point to pages 90 or 91
         patched_tis = (self.override / 'bd4600.tis').read_bytes()
         tc = struct.unpack_from('<I', patched_tis, 8)[0]
@@ -401,8 +402,9 @@ LAF csr285_portal_install END
         (self.override / 'bd4600.wed').write_bytes(wed)
         (self.override / 'bd4600.tis').write_bytes(tis)
         self.assert_ok(self.install(include_visuals=True))
-        self.assertFalse((self.override / 'B460090.PVRZ').is_file())
-        self.assertFalse((self.override / 'B460091.PVRZ').is_file())
+        ov_upper = {p.name.upper() for p in self.override.iterdir()}
+        self.assertNotIn('B460090.PVRZ', ov_upper)
+        self.assertNotIn('B460091.PVRZ', ov_upper)
         patched_tis = (self.override / 'bd4600.tis').read_bytes()
         self.assertNotEqual(patched_tis, tis)
 
