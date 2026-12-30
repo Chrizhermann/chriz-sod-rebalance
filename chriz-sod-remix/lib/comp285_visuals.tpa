@@ -1,0 +1,290 @@
+// Own the grate-free and chain-free BD4600 basalt floor artwork, clear the
+// seven orphaned elevator chain/grate-rail WED wall polygons, and convert the
+// metal-grate searchmap footsteps (4) to stone (7).
+// Address tiles through the WED. Shared records get private copies; unrelated
+// cells, overlays, doors, walls and trailing TIS data retain their bytes.
+// Contiguous 2D PVRZ pages (90 for rows 0..13, 91 for rows 14..21) include
+// full 64px real-map neighbor margins on all sides to prevent bilinear bleed.
+DEFINE_ACTION_FUNCTION csr285_visuals_preflight BEGIN END
+
+DEFINE_PATCH_MACRO csr285_visual_tile BEGIN
+  SET uses = 0
+  PATCH_IF VARIABLE_IS_SET $csr285_vuses(~%old%~) BEGIN SET uses = $csr285_vuses(~%old%~) END
+  SET chosen = old
+  PATCH_IF old < 0 OR old >= csr285_vtiles OR uses > 1 BEGIN
+    SET chosen = csr285_vnext SET csr285_vnext += 1
+  END
+  SET $csr285_vwrites(~%chosen%~) = slot
+  SET $csr285_wtx(~%chosen%~) = x
+  SET $csr285_wty(~%chosen%~) = y
+END
+
+DEFINE_PATCH_MACRO csr285_visuals_read_wed BEGIN
+  SET csr285_vok = SOURCE_SIZE >= 32
+  PATCH_IF csr285_vok BEGIN
+    READ_LONG 8 csr285_voc READ_LONG 0x10 csr285_vo
+    SET csr285_vok = csr285_voc > 0 AND csr285_vo >= 32 AND csr285_vo + csr285_voc * 24 <= SOURCE_SIZE
+  END
+  PATCH_IF csr285_vok BEGIN
+    READ_SHORT csr285_vo csr285_vw READ_SHORT (csr285_vo + 2) csr285_vh
+    READ_ASCII (csr285_vo + 4) csr285_vtis (8) NULL
+    READ_LONG (csr285_vo + 16) csr285_vtm READ_LONG (csr285_vo + 20) csr285_vlut
+    SET csr285_vok = csr285_vw > 0 AND csr285_vh > 0 AND csr285_vtm >= 32
+      AND csr285_vtm + csr285_vw * csr285_vh * 10 <= SOURCE_SIZE
+    SET csr285_vlookups = 0
+    FOR (cell = 0; csr285_vok AND cell < csr285_vw * csr285_vh; ++cell) BEGIN
+      READ_SHORT (csr285_vtm + cell * 10) first READ_SHORT (csr285_vtm + cell * 10 + 2) count
+      PATCH_IF count BEGIN
+        SET csr285_vok = csr285_vlut >= 32 AND csr285_vlut + (first + count) * 2 <= SOURCE_SIZE
+        SET csr285_vlookups = (first + count > csr285_vlookups) ? (first + count) : csr285_vlookups
+      END
+    END
+  END
+END
+
+DEFINE_ACTION_FUNCTION csr285_visuals_install BEGIN
+  ACTION_CLEAR_ARRAY csr285_vuses
+  ACTION_CLEAR_ARRAY csr285_vwrites
+  ACTION_CLEAR_ARRAY csr285_wtx
+  ACTION_CLEAR_ARRAY csr285_wty
+  OUTER_SET csr285_vcount = 175
+  OUTER_SET csr285_vok = 0
+  ACTION_IF FILE_EXISTS_IN_GAME ~BD4600.WED~ BEGIN
+    COPY_EXISTING - ~BD4600.WED~ ~override~ LPM csr285_visuals_read_wed
+  END
+  ACTION_IF csr285_vok BEGIN
+    ACTION_IF FILE_EXISTS_IN_GAME ~%csr285_vtis%.TIS~ BEGIN
+      COPY_EXISTING - ~%csr285_vtis%.TIS~ ~override~
+        SET csr285_vok = SOURCE_SIZE >= 24
+        PATCH_IF csr285_vok BEGIN
+          READ_LONG 8 csr285_vtiles READ_LONG 12 csr285_vstride READ_LONG 16 csr285_vheader
+          SET csr285_vok = (csr285_vstride = 12 OR csr285_vstride = 5120) AND csr285_vheader >= 24
+            AND csr285_vheader + csr285_vtiles * csr285_vstride <= SOURCE_SIZE
+        END
+    END ELSE BEGIN OUTER_SET csr285_vok = 0 END
+  END
+  ACTION_IF csr285_vok BEGIN
+    ACTION_PHP_EACH csr285_vuses AS key => unused BEGIN OUTER_SET $csr285_vuses(~%key%~) = 0 END
+    ACTION_PHP_EACH csr285_vwrites AS key => unused BEGIN OUTER_SET $csr285_vwrites(~%key%~) = (0 - 1) END
+    ACTION_CLEAR_ARRAY csr285_vuses
+    ACTION_CLEAR_ARRAY csr285_vwrites
+    ACTION_CLEAR_ARRAY csr285_wtx
+    ACTION_CLEAR_ARRAY csr285_wty
+    OUTER_SET csr285_vnext = csr285_vtiles
+
+    ACTION_DEFINE_ASSOCIATIVE_ARRAY csr285_vtmap BEGIN
+    0,15 => 0 1,16 => 0 2,18 => 0 3,19 => 0 4,20 => 0
+    5,23 => 0 6,24 => 0 7,15 => 1 8,16 => 1 9,18 => 1
+    10,19 => 1 11,20 => 1 12,23 => 1 13,24 => 1 14,15 => 2
+    15,16 => 2 16,18 => 2 17,19 => 2 18,20 => 2 19,22 => 2
+    20,23 => 2 21,24 => 2 22,15 => 3 23,16 => 3 24,18 => 3
+    25,19 => 3 26,20 => 3 27,23 => 3 28,24 => 3 29,15 => 4
+    30,16 => 4 31,18 => 4 32,19 => 4 33,20 => 4 34,22 => 4
+    35,23 => 4 36,24 => 4 37,15 => 5 38,16 => 5 39,17 => 5
+    40,18 => 5 41,19 => 5 42,20 => 5 43,22 => 5 44,23 => 5
+    45,24 => 5 46,15 => 6 47,16 => 6 48,17 => 6 49,18 => 6
+    50,19 => 6 51,20 => 6 52,22 => 6 53,23 => 6 54,24 => 6
+    55,15 => 7 56,16 => 7 57,17 => 7 58,18 => 7 59,19 => 7
+    60,20 => 7 61,22 => 7 62,23 => 7 63,24 => 7 64,15 => 8
+    65,16 => 8 66,17 => 8 67,18 => 8 68,19 => 8 69,20 => 8
+    70,22 => 8 71,23 => 8 72,24 => 8 73,15 => 9 74,16 => 9
+    75,17 => 9 76,18 => 9 77,19 => 9 78,20 => 9 79,22 => 9
+    80,23 => 9 81,24 => 9 82,15 => 10 83,16 => 10 84,17 => 10
+    85,18 => 10 86,19 => 10 87,20 => 10 88,22 => 10 89,23 => 10
+    90,24 => 10 91,15 => 11 92,16 => 11 93,17 => 11 94,18 => 11
+    95,19 => 11 96,20 => 11 97,22 => 11 98,23 => 11 99,24 => 11
+    100,15 => 12 101,16 => 12 102,17 => 12 103,18 => 12 104,19 => 12
+    105,20 => 12 106,22 => 12 107,23 => 12 108,24 => 12 109,15 => 13
+    110,16 => 13 111,18 => 13 112,19 => 13 113,20 => 13 114,22 => 13
+    115,23 => 13 116,24 => 13 117,15 => 14 118,16 => 14 119,19 => 14
+    120,20 => 14 121,23 => 14 122,24 => 14 123,15 => 15 124,16 => 15
+    125,18 => 15 126,19 => 15 127,20 => 15 128,21 => 15 129,23 => 15
+    130,24 => 15 131,15 => 16 132,16 => 16 133,17 => 16 134,18 => 16
+    135,19 => 16 136,20 => 16 137,21 => 16 138,22 => 16 139,23 => 16
+    140,24 => 16 141,15 => 17 142,16 => 17 143,17 => 17 144,18 => 17
+    145,19 => 17 146,20 => 17 147,21 => 17 148,22 => 17 149,23 => 17
+    150,24 => 17 151,15 => 18 152,16 => 18 153,17 => 18 154,18 => 18
+    155,19 => 18 156,20 => 18 157,21 => 18 158,22 => 18 159,23 => 18
+    160,24 => 18 161,16 => 19 162,17 => 19 163,18 => 19 164,19 => 19
+    165,20 => 19 166,21 => 19 167,22 => 19 168,23 => 19 169,18 => 20
+    170,19 => 20 171,20 => 20 172,21 => 20 173,19 => 21 174,20 => 21
+    END
+
+    COPY_EXISTING ~BD4600.WED~ ~override~
+      FOR (overlay = 0; overlay < csr285_voc; ++overlay) BEGIN
+        SET ov = csr285_vo + overlay * 24
+        READ_ASCII (ov + 4) other (8) NULL
+        PATCH_IF ~%other%~ STRING_EQUAL_CASE ~%csr285_vtis%~ BEGIN
+          READ_SHORT ov ow READ_SHORT (ov + 2) oh
+          READ_LONG (ov + 16) tm READ_LONG (ov + 20) lut
+          PATCH_IF tm >= 32 AND tm + ow * oh * 10 <= SOURCE_SIZE BEGIN
+            FOR (cell = 0; cell < ow * oh; ++cell) BEGIN
+              READ_SHORT (tm + cell * 10) first READ_SHORT (tm + cell * 10 + 2) count
+              READ_SHORT (tm + cell * 10 + 4) alternate
+              PATCH_IF alternate != 65535 BEGIN
+                PATCH_IF NOT VARIABLE_IS_SET $csr285_vuses(~%alternate%~) BEGIN SET $csr285_vuses(~%alternate%~) = 0 END
+                SET $csr285_vuses(~%alternate%~) += 1
+              END
+              PATCH_IF lut >= 32 AND lut + (first + count) * 2 <= SOURCE_SIZE BEGIN
+                FOR (j = 0; j < count; ++j) BEGIN
+                  READ_SHORT (lut + (first + j) * 2) tile
+                  PATCH_IF NOT VARIABLE_IS_SET $csr285_vuses(~%tile%~) BEGIN SET $csr285_vuses(~%tile%~) = 0 END
+                  SET $csr285_vuses(~%tile%~) += 1
+                END
+              END
+            END
+          END
+        END
+      END
+
+      SET new_w = (csr285_vw < 25) ? 25 : csr285_vw
+      SET new_h = (csr285_vh < 22) ? 22 : csr285_vh
+      PATCH_IF new_w != csr285_vw OR new_h != csr285_vh BEGIN
+        SET new_tm = BUFFER_LENGTH INSERT_BYTES new_tm (new_w * new_h * 10)
+        FOR (cell = 0; cell < new_w * new_h; ++cell) BEGIN WRITE_SHORT (new_tm + cell * 10 + 4) 65535 END
+        FOR (y = 0; y < csr285_vh; ++y) BEGIN
+          READ_ASCII (csr285_vtm + y * csr285_vw * 10) row (csr285_vw * 10)
+          WRITE_ASCIIE (new_tm + y * new_w * 10) ~%row%~
+        END
+        READ_LONG 0xc dc READ_LONG 0x18 doors READ_LONG 0x1c door_lut
+        PATCH_IF doors + dc * 26 <= SOURCE_SIZE BEGIN
+          FOR (d = 0; d < dc; ++d) BEGIN
+            READ_SHORT (doors + d * 26 + 10) first READ_SHORT (doors + d * 26 + 12) count
+            PATCH_IF door_lut + (first + count) * 2 <= SOURCE_SIZE BEGIN
+              FOR (j = 0; j < count; ++j) BEGIN
+                SET at = door_lut + (first + j) * 2 READ_SHORT at cell
+                WRITE_SHORT at ((cell / csr285_vw) * new_w + cell MODULO csr285_vw)
+              END
+            END
+          END
+        END
+        SET csr285_vw = new_w SET csr285_vh = new_h SET csr285_vtm = new_tm
+        WRITE_SHORT csr285_vo new_w WRITE_SHORT (csr285_vo + 2) new_h WRITE_LONG (csr285_vo + 16) new_tm
+      END
+
+      SET private_lut = 0
+      PHP_EACH csr285_vtmap AS coord => y BEGIN
+        SET slot = coord_0 SET x = coord_1
+        SET at = csr285_vtm + (y * csr285_vw + x) * 10
+        READ_SHORT at first READ_SHORT (at + 2) count READ_SHORT (at + 4) alternate
+        SET old = (0 - 1)
+        PATCH_IF count > 0 BEGIN READ_SHORT (csr285_vlut + first * 2) old END
+        LPM csr285_visual_tile
+        PATCH_IF chosen != old OR count != 1 BEGIN
+          PATCH_IF NOT private_lut BEGIN
+            READ_ASCII csr285_vlut old_lut (csr285_vlookups * 2)
+            SET csr285_vlut = BUFFER_LENGTH
+            INSERT_BYTES csr285_vlut ((csr285_vlookups + csr285_vcount) * 2)
+            WRITE_ASCIIE csr285_vlut ~%old_lut%~
+            WRITE_LONG (csr285_vo + 20) csr285_vlut SET private_lut = 1
+          END
+          WRITE_SHORT at csr285_vlookups WRITE_SHORT (at + 2) 1
+          WRITE_SHORT (csr285_vlut + csr285_vlookups * 2) chosen
+          SET csr285_vlookups += 1
+        END
+        PATCH_IF alternate != 65535 BEGIN
+          SET old = alternate LPM csr285_visual_tile
+          WRITE_SHORT (at + 4) chosen
+        END
+      END
+
+      // Clear the seven orphaned elevator chain & grate-rail wall polygons by
+      // bounding box (order-independent, preserves all brazier/plinth/pillar walls).
+      READ_LONG 0x14 sec_off
+      PATCH_IF sec_off >= 32 AND sec_off + 20 <= SOURCE_SIZE BEGIN
+        READ_LONG sec_off poly_cnt READ_LONG (sec_off + 4) poly_off
+        PATCH_IF poly_off >= 32 AND poly_off + poly_cnt * 18 <= SOURCE_SIZE BEGIN
+          FOR (p = 0; p < poly_cnt; ++p) BEGIN
+            SET po = poly_off + p * 18
+            READ_SHORT (po + 10) minx READ_SHORT (po + 12) maxx
+            READ_SHORT (po + 14) miny READ_SHORT (po + 16) maxy
+            SET remove_wall =
+                 (minx = 1274 AND maxx = 1294 AND miny = 771  AND maxy = 1000)
+              OR (minx = 1263 AND maxx = 1282 AND miny = 793  AND maxy = 1053)
+              OR (minx = 1263 AND maxx = 1283 AND miny = 1030 AND maxy = 1330)
+              OR (minx = 1033 AND maxx = 1054 AND miny = 924  AND maxy = 1161)
+              OR (minx = 1501 AND maxx = 1523 AND miny = 884  AND maxy = 1165)
+              OR (minx = 1287 AND maxx = 1540 AND miny = 978  AND maxy = 1195)
+              OR (minx = 1020 AND maxx = 1287 AND miny = 978  AND maxy = 1185)
+            PATCH_IF remove_wall BEGIN
+              WRITE_LONG (po + 4) 0
+              WRITE_BYTE (po + 8) 0
+              WRITE_SHORT (po + 10) 0
+              WRITE_SHORT (po + 12) 0
+              WRITE_SHORT (po + 14) 0
+              WRITE_SHORT (po + 16) 0
+            END
+          END
+        END
+      END
+    BUT_ONLY
+
+    COPY - ~chriz-sod-remix/art/portal/CSR285.PAL~ ~override~
+      FOR (slot = 0; slot < csr285_vcount; ++slot) BEGIN
+        READ_ASCII (slot * 5120) $csr285_vpalette(~%slot%~) (5120)
+      END
+
+    COPY_EXISTING ~%csr285_vtis%.TIS~ ~override~
+      SET append_at = csr285_vheader + csr285_vtiles * csr285_vstride
+      PATCH_IF csr285_vnext > csr285_vtiles BEGIN
+        INSERT_BYTES append_at ((csr285_vnext - csr285_vtiles) * csr285_vstride)
+        WRITE_LONG 8 csr285_vnext
+      END
+      PHP_EACH csr285_vwrites AS tile => slot BEGIN
+        SET at = csr285_vheader + tile * csr285_vstride
+        PATCH_IF csr285_vstride = 12 BEGIN
+          SET wtx = $csr285_wtx(~%tile%~)
+          SET wty = $csr285_wty(~%tile%~)
+          PATCH_IF wty <= 13 BEGIN
+            WRITE_LONG at 90
+            WRITE_LONG (at + 4) ((wtx - 14) * 64)
+            WRITE_LONG (at + 8) (wty * 64)
+          END ELSE BEGIN
+            WRITE_LONG at 91
+            WRITE_LONG (at + 4) ((wtx - 14) * 64)
+            WRITE_LONG (at + 8) ((wty - 13) * 64)
+          END
+        END ELSE BEGIN
+          SPRINT pixels $csr285_vpalette(~%slot%~)
+          WRITE_ASCIIE at ~%pixels%~ (5120)
+        END
+      END
+    BUT_ONLY
+
+    ACTION_IF csr285_vstride = 12 BEGIN
+      OUTER_INNER_PATCH_SAVE csr285_vpage_a ~%csr285_vtis%~ BEGIN
+        REPLACE_TEXTUALLY ~^\(.\).\(.*\)$~ ~\1\290~
+      END
+      OUTER_INNER_PATCH_SAVE csr285_vpage_b ~%csr285_vtis%~ BEGIN
+        REPLACE_TEXTUALLY ~^\(.\).\(.*\)$~ ~\1\291~
+      END
+      COPY ~chriz-sod-remix/art/portal/CSR285A.PVRZ~ ~override/%csr285_vpage_a%.PVRZ~
+      COPY ~chriz-sod-remix/art/portal/CSR285B.PVRZ~ ~override/%csr285_vpage_b%.PVRZ~
+    END
+  END ELSE BEGIN
+    PRINT ~#285: BD4600 artwork has a missing or unreadable WED/TIS; only this map artwork is unchanged.~
+  END
+
+  // Convert former metal-grate searchmap footsteps (nibble 4) to solid stone (7).
+  ACTION_IF FILE_EXISTS_IN_GAME ~BD4600SR.BMP~ BEGIN
+    COPY_EXISTING ~BD4600SR.BMP~ ~override~
+      PATCH_IF SOURCE_SIZE >= 54 BEGIN
+        READ_ASCII 0 sig (2)
+        READ_LONG 0x0a pix_off
+        READ_SHORT 0x1c bpp
+        PATCH_IF ~%sig%~ STRING_EQUAL ~BM~ AND bpp = 4 AND pix_off >= 54 AND pix_off < SOURCE_SIZE BEGIN
+          FOR (i = pix_off; i < SOURCE_SIZE; ++i) BEGIN
+            READ_BYTE i b
+            SET hi = (b >> 4) BAND 0xf
+            SET lo = b BAND 0xf
+            PATCH_IF hi = 4 OR lo = 4 BEGIN
+              PATCH_IF hi = 4 BEGIN SET hi = 7 END
+              PATCH_IF lo = 4 BEGIN SET lo = 7 END
+              WRITE_BYTE i ((hi << 4) BOR lo)
+            END
+          END
+        END
+      END
+    BUT_ONLY
+  END
+END
