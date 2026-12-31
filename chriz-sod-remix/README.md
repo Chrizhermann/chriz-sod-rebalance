@@ -4,7 +4,13 @@ WeiDU tail-mod for the Siege of Dragonspear remix/overhaul. Research and design 
 parent repo (`docs/`); every component ships only after explicit sign-off
 (`docs/design/wave1/` carries the DECIDED/OPEN state per component).
 
-Current release: **v0.6.20**. The component overview below describes this version.
+The installer in this source tree offers English and Simplified Chinese (简体中文).
+Thanks to [MephistoSatanDevil](https://github.com/MephistoSatanDevil) for the translation.
+
+Current release **v0.6.22** adds Simplified Chinese to the standalone installer,
+including the pre-SoD menu. All 49 components keep their order and defaults.
+
+**v0.6.21** added a one-way portal with a confirmation prompt at the Basalt Tower.
 
 **v0.6.20 — 256 / 257** let *Chriz Easy BG* Challenge Mode toggle Boareskyr
 bridge Insane mage sequencers live per run via `CBR_CHM_BRIDGE_SEQ_OFF` using

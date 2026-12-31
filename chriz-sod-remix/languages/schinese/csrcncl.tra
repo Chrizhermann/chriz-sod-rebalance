@@ -1,0 +1,36 @@
+// chriz-sod-remix — component 150 strings (@15000-@15099)
+
+// component name (referenced as a literal in the tp2 BEGIN line; kept here
+// for translators and a possible future setup.tra consolidation)
+@15000 = ~龙矛围攻混编：序章（取消刺杀之夜，召开军事会议）~
+
+// --- csrserv, the palace servant (neutral palace-staff tone) ---
+// bedtime offer (bd_plot < 51, CSR_BEDTIME unset, after celebration)
+@15001 = ~您想就寝时，房间随时都收拾好了。要我告诉下人们您今晚就此歇息了，还是您还要在宫里待一阵子？~
+@15002 = ~我们现在就歇息。这一天够长了。~
+// wake-for-council (bd_plot = 51)
+@15003 = ~请原谅唤醒您，但大公爵们已在下面的议事厅聚齐。他们请您尽快下去。~
+@15004 = ~告诉他们我们马上下去。~
+// bedtime offer, declined
+@15005 = ~还不用。我还有些事要先处理。~
+// re-clicked after agreeing to retire
+@15006 = ~好好休息。下人们会确保您不受打扰。~
+// clicked after the council (bd_plot > 51)
+@15007 = ~您有什么需要吗？宫殿的下人随时为您效劳。~
+// pre-celebration greeting (bd_plot < 51, CSR_CELEB_QUEST = 0): directs the
+// player to the Great Hall celebration first, while still allowing early rest
+@15008 = ~莉拉·詹纳斯女大公和贝尔特公爵正在一楼的大厅里为您设宴庆功。您的房间已经收拾好了，随时可以就寝。您想先下楼赴宴，还是今晚早些歇息？~
+@15009 = ~我先下楼去大厅。~
+
+// --- journal ---
+// replaces 266701 (QUEST_DONE, quest 266700 "Important Events"), whose text
+// blamed the palace assassins; same title so the journal reads consistently
+@15010 = ~龙矛围攻
+
+军事会议已经结束。公爵们正倾尽兵力对抗凯拉·白银的圣战军，并请我随焰拳远征队北上，前往龙矛堡。~
+
+// opening guidance on arrival in BD0103 (bd_plot = 50): tells the player clearly
+// where to go first (Great Hall celebration) and where their safekept gold is.
+@15011 = ~公爵官邸的庆典
+
+莉拉·詹纳斯女大公和贝尔特公爵正在公爵官邸一楼的大厅里举行庆功宴。我准备好后就该下楼赴宴，还得去楼下的金库看看我寄存的金币。等我今晚想歇息了，三楼套房里的仆人会安排我就寝。~
