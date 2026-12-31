@@ -189,7 +189,6 @@ class PortalInstallerTests(unittest.TestCase):
         (self.game / 'fixture').mkdir()
         (self.game / 'chriz-sod-remix/lib').mkdir(parents=True)
         (self.game / 'chriz-sod-remix/dlg').mkdir(parents=True)
-        (self.game / 'chriz-sod-remix/languages/english').mkdir(parents=True)
         shutil.copy2(ROOT / 'chriz-sod-remix/lib/overwrite.tpa', self.game / 'chriz-sod-remix/lib/overwrite.tpa')
         shutil.copy2(ROOT / 'chriz-sod-remix/lib/comp285_portal.tpa',
                      self.game / 'chriz-sod-remix/lib/comp285_portal.tpa')
@@ -197,10 +196,11 @@ class PortalInstallerTests(unittest.TestCase):
                      self.game / 'chriz-sod-remix/lib/comp285_visuals.tpa')
         shutil.copy2(ROOT / 'chriz-sod-remix/dlg/csr285pt.d',
                      self.game / 'chriz-sod-remix/dlg/csr285pt.d')
-        shutil.copy2(ROOT / 'chriz-sod-remix/languages/english/csr285pt.tra',
-                     self.game / 'chriz-sod-remix/languages/english/csr285pt.tra')
-        shutil.copy2(ROOT / 'chriz-sod-remix/languages/english/setup.tra',
-                     self.game / 'chriz-sod-remix/languages/english/setup.tra')
+        for language in ('english', 'schinese'):
+            folder = Path('chriz-sod-remix/languages') / language
+            (self.game / folder).mkdir(parents=True)
+            for filename in ('csr285pt.tra', 'setup.tra'):
+                shutil.copy2(ROOT / folder / filename, self.game / folder / filename)
         shutil.copytree(ROOT / 'chriz-sod-remix/art/portal',
                         self.game / 'chriz-sod-remix/art/portal')
         (self.game / 'fixture/setup-fixture.tp2').write_text('''BACKUP ~fixture/backup~
@@ -212,7 +212,7 @@ COMPILE ~fixture/bdelev01.baf~ ~fixture/bdcut56.baf~ ~fixture/bd4700.baf~ ~fixtu
     def run_weidu(self, *args):
         return subprocess.run([str(WEIDU), *args, '--game', str(self.game),
                                '--use-lang', 'en_US', '--no-exit-pause'],
-                              cwd=self.game, capture_output=True, text=True, timeout=45)
+                              cwd=self.game, capture_output=True, encoding='utf-8', errors='backslashreplace', timeout=45)
 
     def assert_ok(self, result):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -226,17 +226,27 @@ COMPILE ~fixture/bdelev01.baf~ ~fixture/bdcut56.baf~ ~fixture/bd4700.baf~ ~fixtu
             (self.game / 'fixture' / f'{name}.baf').write_text(text)
         self.assert_ok(self.run_weidu('fixture/setup-fixture.tp2', '--force-install-list', '0'))
 
-    def install(self, name='portal', include_visuals=False):
+    def install(self, name='portal', include_visuals=False, language=0):
         vis_inc = 'INCLUDE ~chriz-sod-remix/lib/comp285_visuals.tpa~\nLAF csr285_visuals_preflight END\nLAF csr285_visuals_install END\n' if include_visuals else ''
         (self.game / f'{name}.tp2').write_text(f'''BACKUP ~{name}-backup~
 AUTHOR ~fixture~
 LANGUAGE ~English~ ~english~ ~chriz-sod-remix/languages/english/setup.tra~
+LANGUAGE ~Simplified Chinese~ ~schinese~ ~chriz-sod-remix/languages/schinese/setup.tra~
 BEGIN ~portal~
 {vis_inc}INCLUDE ~chriz-sod-remix/lib/comp285_portal.tpa~
 LAF csr285_portal_preflight END
 LAF csr285_portal_install END
 ''')
-        return self.run_weidu(f'{name}.tp2', '--force-install-list', '0')
+        return self.run_weidu(f'{name}.tp2', '--language', str(language), '--force-install-list', '0')
+
+    def test_simplified_chinese_portal_dialog_and_prompts(self):
+        self.fixture()
+        self.assert_ok(self.install(language=1))
+        tlk = (self.game / 'lang/en_us/dialog.tlk').read_bytes()
+        for phrase in ('玄武岩高台', '单向传送门', '现在要启动传送门吗', '立刻穿过传送门',
+                       '做好准备再来', '必须先集合队伍'):
+            self.assertIn(phrase.encode('utf-8'), tlk)
+        self.assertNotIn(b'One-Way Portal', tlk)
 
     def decompile(self, script='bdelev01'):
         out = self.game / f'decompiled-{script}'

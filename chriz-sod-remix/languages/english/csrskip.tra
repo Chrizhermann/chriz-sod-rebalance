@@ -10,3 +10,31 @@
 @10 = ~The SoD skip could not find EET's import chest. No skip experience has been awarded. Please reload the save before the skip and report this installation mismatch.~
 @11 = ~The SoD skip could not complete Imoen's equipment handoff. No skip experience has been awarded. Please reload the save before the skip and report this error.~
 @12 = ~Your main character gains 250000 experience.~
+
+// EEex menu, in the same order as CSRSkip.L in m_csrskp.lua.
+@20 = ~Siege of Dragonspear~
+@21 = ~Baldur's Gate is complete. Choose how to continue your journey: play Siege of Dragonspear or move directly into Shadows of Amn.~
+
+@22 = ~Play Siege of Dragonspear~
+@23 = ~Watch the SoD intro and continue at the Ducal Palace.~
+
+@24 = ~Skip SoD (Keep Current XP)~
+@25 = ~Move directly to Baldur's Gate II with your current BG1 experience.~
+
+@26 = ~Skip SoD (+250,000 XP)~
+@27 = ~Move directly to Baldur's Gate II with +250,000 XP on your main character. Invalidates Challenge Mode certification.~
+
+@28 = ~Play Siege of Dragonspear?~
+@29 = ~Continue normally into Siege of Dragonspear? The intro movie will play and your party will arrive at the Ducal Palace.~
+@30 = ~Your carried party, items and BG1 experience proceed into Siege of Dragonspear.~
+
+@31 = ~Skip SoD (Keep Current XP)?~
+@32 = ~Skip Siege of Dragonspear and go directly to Baldur's Gate II without adding experience?~
+@33 = ~Your carried gear follows EET's standard BG2 import rules. No extra experience will be added.~
+
+@34 = ~Skip SoD (+250,000 XP)?~
+@35 = ~Skip Siege of Dragonspear and go directly to Baldur's Gate II with +250,000 experience on your main character?~
+@36 = ~Warning: adding 250,000 skip XP invalidates Challenge Mode certification.~
+
+@37 = ~Confirm~
+@38 = ~Back~

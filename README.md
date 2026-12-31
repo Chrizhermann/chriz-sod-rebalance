@@ -112,6 +112,7 @@ campaign transition into Baldur's Gate II.
 
 ### Credits
 
+- **[MephistoSatanDevil](https://github.com/MephistoSatanDevil)** contributed the Simplified Chinese translation (简体中文).
 - **[Sword Coast Stratagems](https://github.com/Gibberlings3/SwordCoastStratagems)**
   by DavidW — Boareskyr Bridge mage defensive priority and manual sequencer
   inspirations (`v35.21`).

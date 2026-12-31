@@ -4,6 +4,9 @@ WeiDU tail-mod for the Siege of Dragonspear remix/overhaul. Research and design 
 parent repo (`docs/`); every component ships only after explicit sign-off
 (`docs/design/wave1/` carries the DECIDED/OPEN state per component).
 
+The installer in this source tree offers English and Simplified Chinese (简体中文).
+Thanks to [MephistoSatanDevil](https://github.com/MephistoSatanDevil) for the translation.
+
 Current release: **v0.6.20**. The component overview below describes this version.
 
 **v0.6.20 — 256 / 257** let *Chriz Easy BG* Challenge Mode toggle Boareskyr

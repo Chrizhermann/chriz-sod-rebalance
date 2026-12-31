@@ -180,12 +180,12 @@ END
     def tree(self):
         return {f.name.lower(): f.read_bytes() for f in (self.root / "override").iterdir() if f.is_file()}
 
-    def install(self):
+    def install(self, language=0, game_language="en_us"):
         result = subprocess.run([
             str(WEIDU), "chriz-sod-remix/setup-chriz-sod-remix.tp2",
-            "--force-install-list", "910", "--language", "0", "--use-lang", "en_us",
+            "--force-install-list", "910", "--language", str(language), "--use-lang", game_language,
             "--no-exit-pause", "--noautoupdate", "--quick-log",
-        ], cwd=self.root, capture_output=True, text=True, timeout=60)
+        ], cwd=self.root, capture_output=True, encoding="utf-8", errors="backslashreplace", timeout=60)
         return result, self.transcript(result)
 
     def baf(self, name):
@@ -263,10 +263,31 @@ class OptionalSkipInstallerTests(unittest.TestCase):
         after = game.tree()
         self.assertIn("csrskip.menu", after)
         self.assertIn("m_csrskp.lua", after)
+        self.assertIn(b"Play Siege of Dragonspear", after["m_csrskp.lua"])
+        self.assertNotIn(b"%csr910_", after["m_csrskp.lua"])
         helper = game.baf("csrskask")
         self.assertIn('EEex_LuaAction("CSRSkip.Open()")', helper)
         self.assertIn('Global("CSR_SKIP_UI_OPEN","GLOBAL",0)', helper)
         self.assertIn("StartDialogueNoSet(Player1)", helper)
+
+    def test_simplified_chinese_skip_menu_and_dialog_fallback(self):
+        game = self.game(eeex=True)
+        chinese_tlk = game.root / "lang/zh_cn/dialog.tlk"
+        chinese_tlk.parent.mkdir()
+        chinese_tlk.write_bytes(game.tlk_before)
+        result, text = game.install(language=1, game_language="zh_cn")
+        self.assertEqual(0, result.returncode, text)
+        self.assertIn("SUCCESSFULLY INSTALLED", text)
+        self.assertNotIn("WARNING", text.upper())
+        menu = game.tree()["m_csrskp.lua"].decode("utf-8")
+        self.assertNotIn("%csr910_", menu)
+        self.assertNotIn("Play Siege of Dragonspear", menu)
+        self.assertEqual(game.tlk_before, (game.root / "lang/en_us/dialog.tlk").read_bytes())
+        tlk = chinese_tlk.read_bytes()
+        for phrase in ("游玩《龙矛围攻》", "保留当前经验值", "250,000", "挑战模式认证"):
+            self.assertIn(phrase, menu)
+            self.assertIn(phrase.encode("utf-8"), tlk)
+        self.assertNotIn(b"Play Siege of Dragonspear", tlk)
 
     def test_protected_eet_and_palace_resources_remain_byte_identical(self):
         game = self.game(bedroom_ground=True)

@@ -24,10 +24,10 @@ HARDCODED_ENGLISH_RE = re.compile(r"languages[/\\]english(?:[/\\]|$)", re.IGNORE
 TRA_KEY_RE = re.compile(r"@(\d+)")
 
 
-def parse_tra_keys(path: Path) -> list[int]:
-    """Parse all @<id> = ... keys from a WeiDU .tra file.
+def parse_tra_entries(path: Path) -> list[tuple[int, str]]:
+    """Read keys and their quoted text and sound references, ignoring comments.
 
-    Enforces valid UTF-8 without BOM and ignores comments and string contents.
+    Keep duplicate keys visible and ignore key-like text inside string literals.
     """
     raw = path.read_bytes()
     if raw.startswith(UTF8_BOM):
@@ -37,7 +37,7 @@ def parse_tra_keys(path: Path) -> list[int]:
     except UnicodeDecodeError as exc:
         raise ValueError(f"{path.name}: invalid UTF-8 ({exc})") from exc
 
-    keys: list[int] = []
+    entries: list[tuple[int, str]] = []
     i = 0
     n = len(text)
 
@@ -63,6 +63,7 @@ def parse_tra_keys(path: Path) -> list[int]:
         if i >= n:
             break
 
+        start = i
         if text.startswith("~~~~~", i):
             end = text.find("~~~~~", i + 5)
             if end == -1:
@@ -84,14 +85,19 @@ def parse_tra_keys(path: Path) -> list[int]:
             if match:
                 after = skip_ws_and_comments(match.end())
                 if after < n and text[after] == "=":
-                    keys.append(int(match.group(1)))
+                    entries.append((int(match.group(1)), ""))
                     i = after + 1
                     continue
             i += 1
+            continue
         else:
             i += 1
+            continue
+        if entries:
+            key, value = entries[-1]
+            entries[-1] = (key, value + text[start:i])
 
-    return keys
+    return entries
 
 
 def strip_weidu_comments(source: str) -> str:
@@ -155,7 +161,7 @@ def validate_language_tree(languages_dir: Path) -> list[str]:
     for path in english_paths:
         rel = path.relative_to(english_dir).as_posix()
         try:
-            keys = parse_tra_keys(path)
+            keys = [key for key, _ in parse_tra_entries(path)]
         except ValueError as exc:
             errors.append(f"english/{rel}: {exc}")
             continue
@@ -181,7 +187,7 @@ def validate_language_tree(languages_dir: Path) -> list[str]:
         for path in lang_paths:
             rel = path.relative_to(lang_dir).as_posix()
             try:
-                keys = parse_tra_keys(path)
+                keys = [key for key, _ in parse_tra_entries(path)]
             except ValueError as exc:
                 errors.append(f"{lang}/{rel}: {exc}")
                 continue
@@ -208,6 +214,38 @@ class TranslationIntegrityTests(unittest.TestCase):
     def test_all_language_directories_match_english_and_are_valid_utf8_no_bom(self) -> None:
         errors = validate_language_tree(LANGUAGES_DIR)
         self.assertEqual([], errors, "\n".join(errors))
+
+    def test_translations_preserve_tokens_and_sound_references(self) -> None:
+        tokens = re.compile(r"<[A-Z0-9_]+>|%\w+%|\[\w+\]")
+        for source in (LANGUAGES_DIR / "english").glob("*.tra"):
+            english = dict(parse_tra_entries(source))
+            for path in LANGUAGES_DIR.glob("*/" + source.name):
+                if path == source:
+                    continue
+                for key, value in parse_tra_entries(path):
+                    with self.subTest(file=path, key=key):
+                        self.assertCountEqual(tokens.findall(english[key]), tokens.findall(value))
+
+    def test_skip_menu_labels_fit_lua_long_strings(self) -> None:
+        for path in LANGUAGES_DIR.glob("*/csrskip.tra"):
+            for key, value in parse_tra_entries(path):
+                if 20 <= key <= 38:
+                    with self.subTest(file=path, key=key):
+                        self.assertNotIn("]=]", value)
+
+    def test_auto_tra_copies_and_celebration_journal_match(self) -> None:
+        for folder in (p for p in LANGUAGES_DIR.iterdir() if p.is_dir()):
+            files = {p.stem: dict(parse_tra_entries(p)) for p in folder.glob("*.tra")}
+            for source, mirror in (
+                ("comp150", "csrcncl"), ("comp150", "csrserv"), ("comp160", "csrimoen"),
+                ("comp170", "csrkorld"), ("comp180", "csrcele"), ("comp180", "csrnob"),
+            ):
+                with self.subTest(lang=folder.name, mirror=mirror):
+                    self.assertEqual(files[source], files[mirror])
+            for key, value in files["jbhint"].items():
+                self.assertEqual(files["comp170"][key], value, f"{folder.name}/jbhint.tra @{key}")
+            # Both components resolve this text to a TLK index. #180 removes #150's invitation.
+            self.assertEqual(files["comp150"][15011], files["comp180"][18036], folder.name)
 
     def test_no_hardcoded_english_paths_in_lib_tpa(self) -> None:
         violations: list[str] = []

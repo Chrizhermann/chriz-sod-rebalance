@@ -71,7 +71,30 @@ ACTION_IF csr910_has_eeex BEGIN
   APPEND ~ACTION.IDS~ ~472 EEex_LuaAction(S:Chunk*)~ UNLESS ~EEex_LuaAction(~
   // Lower-case sources: WeiDU on Linux and macOS looks mod files up in lower case.
   COPY ~chriz-sod-remix/menu/csrskip.menu~ ~override/CSRSKIP.MENU~
-  COPY ~chriz-sod-remix/lua/m_csrskp.lua~ ~override/M_CSRSKP.lua~
+  // Bake the chosen UTF-8 labels into the menu controller. Its startup code
+  // runs before the game's active TLK is guaranteed to be available.
+  WITH_TRA ~chriz-sod-remix/languages/%LANGUAGE%/csrskip.tra~ BEGIN
+    OUTER_SPRINT csr910_title_main @20
+    OUTER_SPRINT csr910_body_main @21
+    OUTER_SPRINT csr910_btn_play @22
+    OUTER_SPRINT csr910_sub_play @23
+    OUTER_SPRINT csr910_btn_skip_keep @24
+    OUTER_SPRINT csr910_sub_skip_keep @25
+    OUTER_SPRINT csr910_btn_skip_boost @26
+    OUTER_SPRINT csr910_sub_skip_boost @27
+    OUTER_SPRINT csr910_title_confirm_2 @28
+    OUTER_SPRINT csr910_body_confirm_2 @29
+    OUTER_SPRINT csr910_detail_confirm_2 @30
+    OUTER_SPRINT csr910_title_confirm_3 @31
+    OUTER_SPRINT csr910_body_confirm_3 @32
+    OUTER_SPRINT csr910_detail_confirm_3 @33
+    OUTER_SPRINT csr910_title_confirm_1 @34
+    OUTER_SPRINT csr910_body_confirm_1 @35
+    OUTER_SPRINT csr910_detail_confirm_1 @36
+    OUTER_SPRINT csr910_btn_confirm @37
+    OUTER_SPRINT csr910_btn_back @38
+    COPY ~chriz-sod-remix/lua/m_csrskp.lua~ ~override/M_CSRSKP.lua~ EVALUATE_BUFFER
+  END
   OUTER_SPRINT csr910_ask_open ~IF
   Global("CSR_SKIP_CHOICE","GLOBAL",0)
   Global("CSR_SKIP_OFFER","GLOBAL",1)

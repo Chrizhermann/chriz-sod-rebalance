@@ -14,32 +14,32 @@ CSRSkip.step = 0
 CSRSkip.pendingChoice = 0
 
 CSRSkip.L = {
-    title_main = "Siege of Dragonspear",
-    body_main = "Baldur's Gate is complete. Choose how to continue your journey: play Siege of Dragonspear or move directly into Shadows of Amn.",
+    title_main = [=[%csr910_title_main%]=],
+    body_main = [=[%csr910_body_main%]=],
 
-    btn_play = "Play Siege of Dragonspear",
-    sub_play = "Watch the SoD intro and continue at the Ducal Palace.",
+    btn_play = [=[%csr910_btn_play%]=],
+    sub_play = [=[%csr910_sub_play%]=],
 
-    btn_skip_keep = "Skip SoD (Keep Current XP)",
-    sub_skip_keep = "Move directly to Baldur's Gate II with your current BG1 experience.",
+    btn_skip_keep = [=[%csr910_btn_skip_keep%]=],
+    sub_skip_keep = [=[%csr910_sub_skip_keep%]=],
 
-    btn_skip_boost = "Skip SoD (+250,000 XP)",
-    sub_skip_boost = "Move directly to Baldur's Gate II with +250,000 XP on your main character. Invalidates Challenge Mode certification.",
+    btn_skip_boost = [=[%csr910_btn_skip_boost%]=],
+    sub_skip_boost = [=[%csr910_sub_skip_boost%]=],
 
-    title_confirm_2 = "Play Siege of Dragonspear?",
-    body_confirm_2 = "Continue normally into Siege of Dragonspear? The intro movie will play and your party will arrive at the Ducal Palace.",
-    detail_confirm_2 = "Your carried party, items and BG1 experience proceed into Siege of Dragonspear.",
+    title_confirm_2 = [=[%csr910_title_confirm_2%]=],
+    body_confirm_2 = [=[%csr910_body_confirm_2%]=],
+    detail_confirm_2 = [=[%csr910_detail_confirm_2%]=],
 
-    title_confirm_3 = "Skip SoD (Keep Current XP)?",
-    body_confirm_3 = "Skip Siege of Dragonspear and go directly to Baldur's Gate II without adding experience?",
-    detail_confirm_3 = "Your carried gear follows EET's standard BG2 import rules. No extra experience will be added.",
+    title_confirm_3 = [=[%csr910_title_confirm_3%]=],
+    body_confirm_3 = [=[%csr910_body_confirm_3%]=],
+    detail_confirm_3 = [=[%csr910_detail_confirm_3%]=],
 
-    title_confirm_1 = "Skip SoD (+250,000 XP)?",
-    body_confirm_1 = "Skip Siege of Dragonspear and go directly to Baldur's Gate II with +250,000 experience on your main character?",
-    detail_confirm_1 = "Warning: adding 250,000 skip XP invalidates Challenge Mode certification.",
+    title_confirm_1 = [=[%csr910_title_confirm_1%]=],
+    body_confirm_1 = [=[%csr910_body_confirm_1%]=],
+    detail_confirm_1 = [=[%csr910_detail_confirm_1%]=],
 
-    btn_confirm = "Confirm",
-    btn_back = "Back",
+    btn_confirm = [=[%csr910_btn_confirm%]=],
+    btn_back = [=[%csr910_btn_back%]=],
 }
 
 function CSRSkip._OnOpen()
