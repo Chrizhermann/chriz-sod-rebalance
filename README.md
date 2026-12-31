@@ -1,7 +1,7 @@
 # SoD Remix (`chriz-sod-rebalance`)
 
 Streamlines *Siege of Dragonspear* between Baldur's Gate I and Shadows of Amn for
-**BG2:EE + EET** and standalone **BG:EE + SoD** (**v0.6.20**). Part of
+**BG2:EE + EET** and standalone **BG:EE + SoD** (**v0.6.22**). Part of
 **[Chriz Easy BG](https://bg.chrizfader.org/collection)**.
 
 **[Chriz Easy BG](https://bg.chrizfader.org/collection)** · **[Rules & Balance](https://bg.chrizfader.org/rules)** · **[Latest Release](https://github.com/Chrizhermann/chriz-sod-rebalance/releases/latest)**
@@ -13,6 +13,8 @@ Streamlines *Siege of Dragonspear* between Baldur's Gate I and Shadows of Amn fo
 *SoD Remix* keeps the best moments of *Siege of Dragonspear* while cutting slow
 filler, keeping your classic Baldur's Gate companions together, and cleaning up the
 campaign transition into Baldur's Gate II.
+
+The standalone WeiDU installer offers English and Simplified Chinese (简体中文). The Chriz Easy BG collection uses English.
 
 ### What It Changes
 

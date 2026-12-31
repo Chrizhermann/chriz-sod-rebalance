@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.22 - 2027-01-01
+
+- Added Simplified Chinese (简体中文) for all current components. Thanks to [MephistoSatanDevil](https://github.com/MephistoSatanDevil) for PR #39.
+- Localized the optional EEex skip menu and confirmations alongside the dialogue fallback, including the Challenge Mode warning.
+- Covered the Avernus portal, journal titles, formatting tokens and mirrored dialogue tables. Component choices, order and defaults remain unchanged.
+
 ## v0.6.21 - 2026-12-30
 
 - **285 — Avernus Basalt Tower (`BD4600`) clean one-way portal (`comp285_visuals.tpa`, `comp285_portal.tpa`):**
